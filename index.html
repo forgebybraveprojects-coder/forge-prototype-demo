@@ -243,7 +243,7 @@ const PEOPLE=[{n:'Afaaf Hendricks',l:'Junior',p:['Creative Production','Strategy
 const POOLS=['Creative Production','Strategy','Copy and Content','Motion and Video','UX Design'];
 const POOL_OF={'Strategy and planning':'Strategy','Client service, PM and QA':'Strategy','Copywriting':'Copy and Content','Video, motion and audio':'Motion and Video','Digital campaigns and web':'UX Design','Forge platform and optimisation':'UX Design'};
 const poolOf=c=>POOL_OF[c]||'Creative Production';
-const HOLIDAYS=['2026-12-16','2026-12-25','2026-12-26','2027-01-01','2027-03-22','2027-03-26','2027-03-29','2027-04-27','2027-06-16'];
+const HOLIDAYS=['2026-01-01','2026-03-21','2026-04-03','2026-04-06','2026-04-27','2026-05-01','2026-06-16','2026-08-09','2026-08-10','2026-09-24','2026-12-16','2026-12-25','2026-12-26','2027-01-01','2027-03-21','2027-03-22','2027-03-26','2027-03-29','2027-04-27','2027-05-01','2027-06-16','2027-08-09','2027-09-24','2027-12-16','2027-12-25','2027-12-26'];
 const AUD=['Young professionals','Parents','Students','Business decision makers','Existing customers','General public'];
 const OBJ=['Awareness','Sign-ups or leads','Sales','Engagement','Launch','Retention'];
 const NEEDS=['Brand guidelines','Content or copy','Logos and assets','Product images','Approvals','Legal sign-off','Access or logins'];
@@ -787,7 +787,7 @@ const LEAVE_WHY=['Annual leave','Sick leave','Training','Other'];
 function calHtml(){
   const hol=S.hol.map(d=>'<li><span>'+esc(pd(d).toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}))+'</span><button class="btn small" data-a="holDel" data-d="'+d+'" aria-label="Remove '+d+'">Remove</button></li>').join('');
   const lv=S.leave.map((l,n)=>'<li><span><b>'+esc(l.person)+'</b> · '+esc(l.reason)+' · '+esc(l.from)+(l.to!==l.from?' to '+esc(l.to):'')+'</span><button class="btn small" data-a="lvDel" data-n="'+n+'">Remove</button></li>').join('');
-  return '<section class="panel"><h2>Public holidays</h2><p class="help">Preset list. These days are never counted as working days. Add or remove dates when the list changes. Sample dates until the real list is loaded.</p>'+
+  return '<section class="panel"><h2>Public holidays</h2><p class="help">Preset from the South African government list (gov.za), 2026 and 2027. These days are never counted as working days. Add or remove dates when the list changes.</p>'+
     '<ul class="rows plain">'+(hol||'<li class="meta">None set.</li>')+'</ul>'+
     '<div class="inl"><label class="lab" for="hold">Add a date</label><input id="hold" type="date" data-f="hold" value="'+esc(S.hd)+'"><button class="btn small" data-a="holAdd">Add holiday</button></div></section>'+
     '<section class="panel"><h2>Adjust capacity: leave, sick, training</h2><p class="help">Only Client Service can change a person\'s capacity. Their hours drop for those days and the plan is re-checked.</p>'+
