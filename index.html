@@ -140,7 +140,16 @@ ul.rows.plain>li{display:flex;justify-content:space-between;align-items:center;g
 .sechead{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .capsw{display:flex;gap:8px;align-items:center}
 .capsw select{width:auto}
-.scrollx{overflow-x:auto}
+.scrollx{overflow-x:auto;max-width:100%}
+.page,.panel,.split>div{min-width:0}
+.page{overflow-x:clip}
+.row3{grid-template-columns:minmax(180px,1fr) 110px 110px auto!important}
+.row3 .lab,.asgrows .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asgrows>li{grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr)!important}
+.asgrows .btn{white-space:normal}
+table.cap td:first-child,table.cap th:first-child{position:sticky;left:0;background:var(--white);min-width:190px;z-index:1}
+input[type=date]{font:inherit;min-height:44px}
+@media(max-width:1100px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.row3 .full{grid-column:1/-1}.asgrows>li{grid-template-columns:minmax(0,1fr)!important}.btn{white-space:normal;text-align:center}}
 .attach{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 0}
 .attach input{flex:1;min-width:220px}
 .reuse{margin-bottom:24px}
@@ -925,9 +934,9 @@ function boardHtml(){
     '<section class="panel"><h2>Planned against actual hours</h2><p class="help">Jobs in review, delivered or invoiced.</p><table><thead><tr><th>Person</th><th class="n">Planned</th><th class="n">Actual</th><th class="n">Variance</th></tr></thead><tbody>'+
     (ppl.length?ppl.map(x=>'<tr><td>'+esc(x.n)+'</td><td class="n">'+hrs(x.pl)+' h</td><td class="n">'+hrs(x.ac)+' h</td><td class="n">'+(x.ac?varPill(x.pl,x.ac):'<span class="meta">Nothing logged</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="meta">No assignments yet.</td></tr>')+'</tbody></table></section>';
 }
-const tileMatch={all:()=>true,acc:j=>j.state==='accounts'||j.state==='approvedEst',po:j=>j.state==='po',xb:j=>j.state==='xb',assign:j=>j.state==='ready',deliv:j=>IN_DELIVERY.includes(j.state),inv:j=>j.state==='delivered',block:isBlocker};
+const tileMatch={all:()=>true,acc:j=>j.state==='accounts',snd:j=>j.state==='approvedEst'||j.state==='sentEst',po:j=>j.state==='po',xb:j=>j.state==='xb',assign:j=>j.state==='ready',deliv:j=>IN_DELIVERY.includes(j.state),inv:j=>j.state==='delivered',block:isBlocker};
 function strip(){
-  const T=[['all','All jobs'],['acc','With Accounts'],['po','Waiting for PO'],['xb','Briefs to write'],['assign','To assign'],['deliv','In delivery'],['inv','Ready to invoice'],['block','Blockers']];
+  const T=[['all','All jobs'],['acc','With Accounts'],['snd','Approved, to send or with client'],['po','Waiting for PO'],['xb','Briefs to write'],['assign','To assign'],['deliv','In delivery'],['inv','Ready to invoice'],['block','Blockers']];
   return '<div class="strip">'+T.map(t=>'<button class="tile" data-a="tile" data-k="'+t[0]+'" aria-pressed="'+(S.f.tile===t[0])+'"><span class="meta">'+t[1]+'</span><b>'+S.jobs.filter(tileMatch[t[0]]).length+'</b></button>').join('')+'</div>'+
     '<div class="filters"><label class="lab" for="fc">Client</label><select id="fc" data-f="fclient"><option value="">All clients</option>'+CLIENTS.map(c=>'<option'+(S.f.client===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
 }
