@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE Delivery Model - Prototype v4, Slice 1 and part B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Montserrat:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* TOKENS: the only place a colour value appears in this file */
+:root{
+  --black:#000000;
+  --white:#FFFFFF;
+  --forge-green:#58C2A0;   /* fills and accents; never text on white */
+  --deep-green:#1F6E53;    /* green text and icons on light backgrounds (FD-05) */
+  --pink:#FF4F8E;          /* the one primary action per screen */
+  --ink:#071311;           /* body text and text on pink and green */
+  --surface:#F5F7F6;
+  --line:#DCE3E0;
+  --line-strong:#B4C0BB;
+  --muted:#5B6864;
+  --rail-active:#1C1F1E;
+  --on-dark-line:#3A3A3A;
+  --flag:#F2C14E;
+  --radius:10px;
+  --radius-sm:8px;
+  --font-head:'Inter',system-ui,sans-serif;
+  --font-body:'Montserrat',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font-body);font-size:16px;line-height:1.5;color:var(--ink);background:var(--white)}
+.app{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--black);display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0}
+.rail .nav{width:48px;height:48px;border-radius:var(--radius);display:grid;place-items:center;background:none;border:0;color:var(--forge-green);cursor:pointer}
+.rail .nav[aria-current=page]{background:var(--rail-active)}
+.rail .nav[aria-disabled=true]{opacity:.4}
+svg.icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.topbar{background:var(--black);color:var(--white);min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:8px 24px;gap:16px;flex-wrap:wrap}
+.brandmark{font-family:var(--font-head);font-weight:900;font-style:italic;color:var(--forge-green);font-size:20px;letter-spacing:-.02em}
+.tag{font:700 12px/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.08em}
+.viewing{display:flex;align-items:center;gap:10px}
+.viewing select{width:auto;background:var(--black);color:var(--white);border:1.5px solid var(--on-dark-line);padding:6px 10px;font-size:14px}
+.page{padding:32px;max-width:1240px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:16px}
+h1{font-family:var(--font-head);font-weight:900;font-style:italic;font-size:40px;line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-family:var(--font-head);font-weight:900;font-style:italic;font-size:22px;line-height:1.1;letter-spacing:-.01em;margin:0 0 12px}
+.sub{color:var(--muted);margin:8px 0 0}
+.hint{color:var(--muted);font-size:14px;margin:0 0 20px;min-height:21px}
+.lab{display:block;font:700 12px/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.help{color:var(--muted);font-size:14px;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px}
+.btn{font:700 13px/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.08em;border-radius:var(--radius);padding:12px 18px;cursor:pointer;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);white-space:nowrap}
+.btn.primary{background:var(--pink);border-color:var(--pink);color:var(--ink)}
+.btn.small{padding:8px 12px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--deep-green);outline-offset:2px}
+.panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--white);padding:20px;margin-bottom:20px}
+.ctx{background:var(--surface)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.fields,.choices{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+textarea,input,select{font:400 16px/1.4 var(--font-body);color:var(--ink);border:1.5px solid var(--line-strong);border-radius:var(--radius-sm);padding:10px 12px;width:100%;background:var(--white)}
+textarea{min-height:140px;resize:vertical}
+input[disabled],textarea[disabled]{background:var(--surface);color:var(--muted)}
+.choice{text-align:left;border:1.5px solid var(--line-strong);border-radius:var(--radius);background:var(--white);padding:22px;cursor:pointer;font:inherit;color:inherit}
+.choice p{margin:0;color:var(--muted)}
+.choice[aria-pressed=true]{border-color:var(--deep-green);background:var(--surface);box-shadow:inset 0 0 0 1px var(--deep-green)}
+ul.clist,ul.results{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+ul.results{max-height:300px;overflow:auto}
+.clist button{width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:var(--white);font:inherit;cursor:pointer;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.clist li:last-child button{border-bottom:0}
+.clist button[aria-selected=true]{background:var(--forge-green)}
+.clist .empty,.results .empty{padding:14px;color:var(--muted)}
+.results li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.results li:last-child{border-bottom:0}
+.results .t{min-width:0}
+.pill{display:inline-block;font:700 11px/1.4 var(--font-body);text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--forge-green);color:var(--ink)}
+.pill.idle{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px auto;gap:10px;align-items:end}
+.err{color:var(--ink);font-size:14px;min-height:21px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse}
+th{font:700 12px/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:8px 6px;border-bottom:1.5px solid var(--line-strong)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th.n,td.n{text-align:right}
+input.num{width:86px;text-align:right;padding:8px 10px}
+.tot{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tot.small{font-size:14px;color:var(--muted)}
+.tot.grand{font-size:22px;border-bottom:0;padding-top:14px}
+.tot.grand b{font-family:var(--font-head);font-weight:900;font-style:italic;letter-spacing:-.01em}
+.am{margin-top:16px;padding-top:16px;border-top:1px solid var(--line-strong)}
+.am label.sw{display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer}
+.am input[type=checkbox]{width:20px;height:20px;accent-color:var(--deep-green)}
+.am .pc{display:flex;align-items:center;gap:8px;margin-top:10px}
+.am .pc input{width:90px}
+ol.stageline{list-style:none;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 24px;padding:0}
+.stageline .bar{display:block;height:8px;border-radius:4px;background:var(--line)}
+.stageline li.done .bar{background:var(--forge-green)}
+.stageline li.now .bar{background:var(--deep-green)}
+.stageline .lbl{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+.stageline li.now .lbl{color:var(--deep-green);font-weight:700}
+.stageline.compact{margin:0;min-width:200px}
+.stageline.compact .lbl{display:none}
+ul.rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--radius)}
+ul.rows>li{display:grid;grid-template-columns:12px minmax(0,1fr) 220px auto;gap:16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+ul.rows>li:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--forge-green)}
+.empty-state{padding:24px;color:var(--muted);border:1px dashed var(--line-strong);border-radius:var(--radius)}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 16px;margin:0}
+.kv dt{font:700 12px/1.6 var(--font-body);text-transform:uppercase;letter-spacing:.08em}
+.kv dd{margin:0}
+.doc{padding:32px}
+.doc .top{display:flex;justify-content:space-between;gap:20px;border-bottom:1.5px solid var(--line-strong);padding-bottom:16px;margin-bottom:20px}
+.doc .wm{font-family:var(--font-head);font-weight:900;font-style:italic;font-size:32px;letter-spacing:-.02em;line-height:1}
+.doc pre{font:400 16px/1.5 var(--font-body);white-space:pre-wrap;margin:0 0 20px}
+details.history{margin-top:28px;font-size:13px;color:var(--muted)}
+details.history summary{cursor:pointer}
+details.history ul{margin:8px 0 0;padding-left:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--white);padding:12px 18px;border-radius:var(--radius);opacity:0;pointer-events:none;transition:opacity .15s ease-out;font-size:14px}
+.toast.on{opacity:1}
+.viewing{display:none}
+.bottomact{display:flex;justify-content:flex-end;margin:24px 0 8px}
+ul.rows.plain{border:0;border-radius:0}
+ul.rows.plain>li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;grid-template-columns:none}
+.inl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 12px;align-items:end;margin-top:12px}
+.inl .btn{justify-self:start}
+.email hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--line-strong);border-radius:var(--radius);background:var(--white);padding:12px 16px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.tile.static{cursor:default}
+.tile b{font-family:var(--font-head);font-style:italic;font-weight:900;font-size:28px;line-height:1.1}
+.tile[aria-pressed=true]{background:var(--forge-green);border-color:var(--forge-green)}
+.filters{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.filters select{max-width:280px}
+.alloc{display:grid;grid-template-columns:1.6fr 1.2fr .7fr 1fr 1fr auto;gap:10px;align-items:start;margin:8px 0}
+.asghead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.asgsum{font-weight:600}
+.asgline{padding:16px 0;border-bottom:1px solid var(--line)}
+.asgline:last-child{border-bottom:0}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.capsw{display:flex;gap:8px;align-items:center}
+.capsw select{width:auto}
+.scrollx{overflow-x:auto}
+.attach{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 0}
+.attach input{flex:1;min-width:220px}
+.reuse{margin-bottom:24px}
+.sizes{margin:10px 0}
+.barrow{display:grid;grid-template-columns:200px 1fr 120px;gap:12px;align-items:center;margin:8px 0}
+.bartrack{background:var(--surface);border-radius:6px;height:16px}
+.barfill{background:var(--forge-green);border-radius:6px;height:16px}
+.msgs{list-style:none;margin:0 0 12px;padding:0}
+.msgs li{padding:8px 0;border-bottom:1px solid var(--line)}
+.asgrows{list-style:none;margin:0;padding:0}
+.asgrows>li{display:grid;grid-template-columns:2fr 1.2fr 1fr;gap:16px;align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.asgrows>li:last-child{border-bottom:0}
+table.cap td.over{background:var(--surface);outline:2px solid var(--flag);outline-offset:-2px}
+.pill.route{background:var(--white);border:1.5px solid var(--line-strong);color:var(--ink)}
+.pill.flag{background:var(--flag);color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.flagbanner{display:flex;gap:12px;align-items:center;border:1.5px solid var(--flag);background:var(--surface);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px}
+.writing .q{display:block;font-family:var(--font-head);font-weight:900;font-style:italic;font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:30px 0 6px}
+.writing .q:first-child{margin-top:0}
+.writing textarea{border:0;border-bottom:1.5px solid var(--line-strong);border-radius:0;padding:6px 0 8px;font-size:18px;min-height:48px;resize:none;overflow:hidden;background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line-strong);border-radius:999px;background:var(--white);padding:6px 16px;font:500 15px var(--font-body);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--forge-green);border-color:var(--forge-green)}
+.chip[disabled]{cursor:default;opacity:.7}
+ul.sold{list-style:none;margin:0;padding:0}
+ul.sold li{padding:12px 0;border-bottom:1px solid var(--line)}
+ul.sold li:last-child{border-bottom:0}
+.sticky{position:sticky;top:16px}
+@media(max-width:900px){
+  .alloc{grid-template-columns:1fr 1fr}
+  .barrow{grid-template-columns:1fr}
+  ul.rows>li .acts{grid-column:2;justify-content:flex-start}
+  .sticky{position:static}
+  .app{grid-template-columns:56px minmax(0,1fr)}
+  .page{padding:20px}
+  .split,.fields,.choices{grid-template-columns:1fr}
+  .row3{grid-template-columns:1fr 1fr}
+  .row3 .full{grid-column:1/-1}
+  ul.rows>li{grid-template-columns:12px minmax(0,1fr)}
+  ul.rows>li .stageline,ul.rows>li .btn{grid-column:2}
+  h1{font-size:32px}
+  .head{flex-direction:column}
+  .stageline .lbl{font-size:10px}
+}
+@media print{
+  .rail,.topbar,.noprint,details.history,.toast{display:none!important}
+  .app{display:block}
+  .page{padding:0;max-width:none}
+  .panel{border:0;padding:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Main"></nav>
+  <div>
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <span class="brandmark">FORGE</span>
+        <span class="tag">Delivery model</span>
+        <span class="tag" style="color:var(--forge-green)">Prototype v4 · Slice 1 and part B · synthetic data</span>
+      </div>
+      <div class="viewing">
+        <label class="tag" for="role">Viewing as</label>
+        <select id="role" data-f="role">
+          <option value="cs">Client Service</option>
+          <option value="acc">Accounts</option>
+          <option value="res">Resource</option>
+        </select>
+      </div>
+    </header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const CATEGORIES=["Strategy and planning", "Creative development", "Copywriting", "Social and content production", "Digital campaigns and web", "Design, print and OOH", "Branding and identity", "Video, motion and audio", "AI enabled production", "Forge platform and optimisation", "Client service, PM and QA"];
+const ROWS=[[0,"Campaign strategy",27,14],[0,"Creative strategy",19,10],[0,"Communications strategy",23,12],[0,"Brand strategy",35,20],[0,"Digital strategy",27,16],[0,"Social media strategy",23,14],[0,"Content strategy",23,14],[0,"Go to market strategy",35,20],[0,"Audience analysis",15,8],[0,"Audience segmentation",17,10],[0,"Competitor review",13,7],[0,"Category review",17,10],[0,"Consumer insight synthesis",15,8],[0,"Research synthesis report",19,10],[0,"Strategic platform development",21,12],[0,"Messaging framework",17,10],[0,"Positioning framework",19,12],[0,"Channel strategy",19,10],[0,"Campaign architecture",19,10],[0,"Measurement framework",13,8],[0,"Workshop preparation",13,8],[0,"Workshop facilitation",11,8],[0,"Workshop output deck",15,8],[0,"AI sprint preparation",13,8],[0,"AI sprint facilitation",19,10],[0,"AI sprint output deck",15,8],[1,"Campaign concept development",23,12],[1,"Creative territory development",19,10],[1,"Creative routes, three options",27,16],[1,"Key visual route",15,8],[1,"Key visual refinement",11,6],[1,"Moodboard development",9,5],[1,"Visual territory exploration",11,6],[1,"Art direction write up",9,5],[1,"Creative rationale writing",9,5],[1,"Naming exercise",13,7],[1,"Tagline development",9,5],[1,"Headline development",7,4],[1,"CTA development",6,4],[1,"Campaign manifesto",11,6],[1,"Launch idea development",17,10],[1,"Activation concept",19,10],[1,"Creative presentation deck",15,8],[1,"Creative rollout plan",13,7],[1,"Integrated campaign toolkit",27,16],[1,"Case study narrative",11,6],[2,"Static social post copy",5,3],[2,"LinkedIn post copy",5,3],[2,"X post series",4,2.5],[2,"Meta caption set",6,3.5],[2,"Carousel copy",7,4],[2,"Monthly caption pack",15,8],[2,"Social content calendar copy",19,10],[2,"Blog article, 600 to 800 words",11,6],[2,"Thought leadership article",13,8],[2,"Website page copy",11,6],[2,"Landing page copy",9,5],[2,"Emailer copy",6,4],[2,"Newsletter copy",9,5],[2,"Brochure copy, 4 pages",11,6],[2,"Brochure copy, 12 pages",19,10],[2,"Radio script",7,4],[2,"Video script",9,5],[2,"Hero film script",15,8],[2,"Explainer video script",11,6],[2,"Internal comms copy",7,4],[2,"Executive summary copy",7,4],[2,"Press release draft",11,6],[2,"FAQ copy",9,5],[2,"Product messaging",9,5],[2,"Campaign message matrix",11,6],[3,"Static social post design",5,3],[3,"Carousel design, 5 to 8 slides",8,5],[3,"LinkedIn static post",5,3],[3,"LinkedIn carousel",8,5],[3,"Instagram story set",6,4],[3,"Community content pack, 10 assets",23,14],[3,"Monthly content framework",27,14],[3,"Social content calendar, one month",19,10],[3,"Social content pack, 20 assets",27,16],[3,"Always on content template set",15,8],[3,"Social media page setup",11,7],[3,"Content resizes, 5 formats",8,5],[3,"Social rollout toolkit",17,10],[3,"Influencer content direction",13,7],[3,"Influencer briefing pack",11,6],[3,"Masterclass social content",15,8],[4,"Digital banner set, 6 sizes",9,6],[4,"Digital banner master",7,4],[4,"Meta campaign creative suite",15,10],[4,"LinkedIn campaign suite",13,8],[4,"Google display suite",11,7],[4,"Programmatic banner suite",13,8],[4,"Emailer design",9,6],[4,"HTML email design handover",11,7],[4,"Landing page wireframe",13,8],[4,"Landing page design",19,12],[4,"Website homepage design",23,14],[4,"Website copy and layout plan",19,10],[4,"Website design, 5 pages",43,26],[4,"UX review",15,8],[4,"UI design system starter",27,16],[4,"SEO page copy",9,5],[4,"Digital campaign framework",23,12],[4,"Performance ad copy matrix",11,6],[5,"Print ad",7,4],[5,"Billboard",8,5],[5,"Street pole",6,4],[5,"Pull up banner",7,4],[5,"Event backdrop",9,5],[5,"Event invite",7,4],[5,"A4 flyer",7,4],[5,"A5 leaflet",8,5],[5,"Brochure, 4 pages",13,8],[5,"Brochure, 12 pages",27,16],[5,"Detail aid",27,16],[5,"Leave behind brochure",27,16],[5,"Annual report layout",63,42],[5,"Magazine layout, 20 pages",53,32],[5,"Infographic",11,6],[5,"Icon set, 5 icons",9,5],[5,"Presentation design, 20 slides",15,10],[5,"Executive board report design",13,8],[5,"Case study deck",11,6],[5,"Credentials deck",23,14],[5,"Training deck",19,12],[5,"DTP and print ready artwork",11,7],[5,"Packaging design",27,18],[5,"POS design",15,10],[5,"Retail display design",19,12],[5,"Cosmetic bag or merchandise design",11,6],[6,"Logo design",19,10],[6,"Logo refinement",11,6],[6,"Brand identity system",43,26],[6,"Brand refresh",43,26],[6,"Brand guidelines",27,18],[6,"CI application set",19,10],[6,"Brand tone of voice",19,10],[6,"Brand messaging system",21,12],[6,"Launch identity toolkit",27,16],[6,"Template system",19,12],[6,"PowerPoint template",15,10],[6,"Social template system",15,8],[6,"Email signature design",6,4],[6,"Stationery design",9,5],[7,"Short social reel",9,6],[7,"Motion graphic video",15,10],[7,"VEO3 video clip",6,4],[7,"AI video prompt development",6,4],[7,"Hero film concept",15,8],[7,"Storyboard",11,6],[7,"Animatic",19,12],[7,"Video adaptation, 5 versions",13,8],[7,"Social cutdown, 3 versions",11,7],[7,"Animation explainer",33,20],[7,"Voice over script",7,4],[7,"ElevenLabs voice over production",6,4],[7,"Radio ad production brief",9,5],[7,"Podcast script",13,8],[7,"Video end frame",6,4],[7,"GIF reaction set",9,6],[8,"Midjourney exploration set",6,4],[8,"Midjourney prompt bank",9,5],[8,"Gemini brand visual generation",7,4],[8,"AI product visual generation",9,5],[8,"AI photoshoot asset set",11,6],[8,"AI campaign toolkit",19,10],[8,"Prompt engineering framework",7,4],[8,"AI content pack, 20 assets",15,8],[8,"AI image refinement",7,4],[8,"AI storyboard generation",9,5],[8,"AI video generation set",11,7],[8,"AI avatar concept",9,5],[8,"AI training example pack",11,6],[8,"Prompt library build",19,10],[8,"Brand prompt system",15,8],[8,"Model comparison test",11,6],[9,"Brief scoring setup",13,8],[9,"Platform onboarding session",11,7],[9,"Platform user training",11,7],[9,"Workflow optimisation audit",27,16],[9,"Digital engine self audit",19,10],[9,"AI adoption consultation",19,10],[9,"AI workflow mapping",19,10],[9,"Internal process mapping",15,8],[9,"POC planning workshop",15,8],[9,"POC walkthrough deck",13,7],[9,"POC feedback synthesis",11,6],[9,"Platform feedback report",11,6],[9,"Usage insights report",11,6],[9,"Sanlam style adviser audit",19,10],[9,"Brand engine assessment",23,12],[9,"AI enablement roadmap",27,16],[10,"Brief intake and triage",5,3],[10,"Client status meeting",5,3],[10,"Internal status meeting",4.5,3],[10,"Project plan",9,5],[10,"Timeline development",7,4],[10,"Scope of work",9,5],[10,"Cost estimate support",7,4],[10,"Client presentation",9,5],[10,"Feedback consolidation",6,4],[10,"Revision management",7,4],[10,"Quality assurance",7,4],[10,"Brand compliance check",6,4],[10,"Final artwork check",7,4],[10,"Monthly report",11,6],[10,"Board report section",13,8],[10,"Case study reporting",11,6],[10,"Performance report",11,6],[10,"Retainer reconciliation",9,5],[10,"Traffic coordination",7,4],[10,"Asset handover",6,4]];
+const CLIENTS=['XYZ Retail','Future Bank','Adcock Ingram Healthcare','Bravado Comms','Fullstream Business Services','House of Brave','Sanlam Life Insurance'];
+const STAGES=['Brief','CE','Accounts','Client and PO','Assign','Deliver','Review','Close'];
+const RATE_J=700, RATE_S=1000, COST_J=300, COST_S=700, MIN_MARGIN=30;
+const REASONS=['Scope unclear','Rate card mismatch','Brief not met','Quality issue','Client changed scope','Other'];
+const PO_REASONS=['PO confirmed by email, no number yet','PO value differs from the CE, being corrected','Other'];
+const TONES=['Warm','Confident','Playful','Premium','Practical','Bold'];
+const SAMPLE='Hi team, we need a social content pack for our summer campaign: about 20 assets across Meta and LinkedIn, plus a short hero video script. Launch is 14 January. Can you send a cost estimate by Friday?';
+const PEOPLE=[{n:'Afaaf Hendricks',l:'Junior',p:['Creative Production','Strategy']},{n:'Debby Hunter',l:'Senior',p:['Creative Production','Copy and Content']},{n:'Jonny Smith',l:'Senior',p:['Creative Production','Motion and Video']},{n:'Courtney Chapple',l:'Senior',p:['Strategy','Copy and Content','UX Design']},{n:'Nkanyezi Kheswa',l:'Junior',p:['Strategy']}];
+const POOLS=['Creative Production','Strategy','Copy and Content','Motion and Video','UX Design'];
+const POOL_OF={'Strategy and planning':'Strategy','Client service, PM and QA':'Strategy','Copywriting':'Copy and Content','Video, motion and audio':'Motion and Video','Digital campaigns and web':'UX Design','Forge platform and optimisation':'UX Design'};
+const poolOf=c=>POOL_OF[c]||'Creative Production';
+const HOLIDAYS=['2026-12-16','2026-12-25','2026-12-26','2027-01-01','2027-03-22','2027-03-26','2027-03-29','2027-04-27','2027-06-16'];
+const AUD=['Young professionals','Parents','Students','Business decision makers','Existing customers','General public'];
+const OBJ=['Awareness','Sign-ups or leads','Sales','Engagement','Launch','Retention'];
+const NEEDS=['Brand guidelines','Content or copy','Logos and assets','Product images','Approvals','Legal sign-off','Access or logins'];
+const CHANS={'Video':['16:9 1920x1080','9:16 1080x1920','1:1 1080x1080'],'Stills':['1080x1080','1080x1350','1200x628'],'Poster':['A3','A2','A1'],'Social (Meta)':['Feed 1080x1350','Stories 1080x1920'],'LinkedIn':['1200x627','1080x1080'],'Email':['600 px wide'],'Web banners':['300x250','728x90','160x600']};
+const CONCERNS=['Cannot meet the date','Need more information','Brief incomplete','Other'];
+const VAR_REASONS=['Client approved a lower budget','PO covers part of the work','PO value being corrected','Other'];
+const mkXb=()=>({aud:[],audNote:'',obj:[],objNote:'',message:'',tones:[],toneNote:'',chan:[],sizes:[],chanNote:'',needs:[],needNote:'',links:'',direction:'',waiting:'',am:'',contact:'',due:{}});
+const PATHS={estimate:'Cost estimate only',execute:'Piece of work'};
+
+const S={role:'cs',screen:'home',client:null,path:null,original:'',working:'',dirty:false,
+  lines:[],nextId:1,am:{on:false,pct:10},q:'',cat:'all',cq:'',jobs:[],log:[],jobNo:1000,
+  started:false,docJob:null,docFrom:'overview',last:null,
+  docKind:'ce',docSid:null,spf:{supplier:'',type:'',desc:'',amount:'',line:''},project:'',poRef:'',magic:null,capDays:30,hol:HOLIDAYS.slice().sort(),leave:[],hl:{date:'',hours:''},hlErr:'',hd:'',lv:{person:'',from:'',to:'',reason:''},f:{tile:'all',client:''},me:'Debby Hunter',rv:{reason:'',note:''},cn:{type:'',note:''},msg:'',reReason:'',
+  cur:null,editJob:null,showReturn:false,rf:{reason:'',note:''},pf:{number:'',value:'',ore:'',onote:'',vreason:'',vnote:''}};
+
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'R '+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const hrs=n=>String(Math.round(n*10)/10);
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?n:0};
+const stamp=()=>new Date().toLocaleString('en-ZA',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+const today=()=>new Date().toLocaleDateString('en-ZA',{day:'2-digit',month:'long',year:'numeric'});
+const note=m=>S.log.push({t:stamp(),m});
+const linePrice=l=>l.j*RATE_J+l.s*RATE_S;
+const jobById=id=>S.jobs.find(j=>j.id===id);
+const cj=()=>jobById(S.cur);
+
+const ICONS={
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 14.5c2 .8 3 2.6 3 5.5"/>',
+  list:'<path d="M10 6h11M10 12h11M10 18h11"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+  chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M13 16V8M18 16v-8"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9M10 13h4"/>'
+};
+const icon=n=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+ICONS[n]+'</svg>';
+const RAIL=[
+  {v:'overview',label:'Delivery overview',i:'home'},
+  {v:'home',label:'New job',i:'plus'},
+  {v:'assignq',label:'Assign',i:'users'},
+  {v:'tasks',label:'Delivery tasks',i:'list'},
+  {v:'board',label:'Board view',i:'chart'},
+  {soon:'Close is built in Slice 5',label:'Close',i:'archive'}
+];
+
+/* ---------- money and margin ---------- */
+function totalsFor(lines,am){
+  let j=0,s=0;
+  lines.forEach(l=>{j+=l.j;s+=l.s});
+  const jc=j*RATE_J, sc=s*RATE_S, base=jc+sc;
+  const fee=am.on?Math.round(base*am.pct/100):0;
+  return {j,s,jc,sc,base,fee,total:base+fee,n:lines.length};
+}
+const totals=()=>totalsFor(S.lines,S.am);
+function marginOf(lines,price,extra){
+  const cost=lines.reduce((a,l)=>a+l.j*COST_J+l.s*COST_S,0)+(extra||0);
+  const pass=price>0&&(price-cost)*100>=MIN_MARGIN*price;
+  const pct=price>0?Math.round((price-cost)/price*1000)/10:0;
+  return {cost,pct,pass};
+}
+const margin=j=>marginOf(j.lines,j.total,0);
+const spoTotal=j=>(j.spo||[]).reduce((a,x)=>a+x.amount,0);
+const jobMargin=j=>marginOf(j.lines,j.total,spoTotal(j));
+
+/* ---------- job state ---------- */
+function info(j){
+  switch(j.state){
+    case 'accounts':return {label:'With Accounts',stage:2};
+    case 'returned':return {label:'Returned: '+j.ret.reason,stage:1};
+    case 'approvedEst':return {label:'Approved, ready to send to the client',stage:3};
+    case 'sentEst':return {label:'Estimate sent to the client',stage:3,ended:true};
+    case 'po':return {label:'Waiting for PO',stage:3};
+    case 'xb':return {label:'Execution brief needed',stage:3};
+    case 'assigned':return {label:'Assigned, in delivery',stage:5};
+    case 'review':return {label:'Delivered for review, round '+(j.round||1),stage:6};
+    case 'delivered':return {label:'Delivered, ready to invoice',stage:7};
+    case 'invoiced':return {label:'Invoiced',stage:7,ended:true};
+    default:return {label:'Ready for Assign',stage:4};
+  }
+}
+function workHours(a,b){let h=0,x=a;while(x<b){const s=Math.min(3600000,b-x);const d=new Date(x).getDay();if(d!==0&&d!==6)h+=s/3600000;x+=s;}return h;}
+const overdue=j=>j.state==='accounts'&&j.sentAt&&workHours(j.sentAt,Date.now())>48;
+const poFlag=j=>!!(j.po&&j.po.override&&!j.po.number);
+const varOpen=j=>!!(j.po&&j.po.variance&&j.po.variance.escalated&&!j.po.variance.approved);
+const concernOpen=j=>!!(j.concern&&!j.concern.resolved);
+const isBlocker=j=>overdue(j)||varOpen(j)||concernOpen(j);
+const IN_DELIVERY=['assigned','review'];
+function xbMissing(j){
+  const x=j.xb,m=[],need=[];
+  if(!x.aud.length&&!x.audNote.trim())need.push('target audience');
+  if(!x.obj.length&&!x.objNote.trim())need.push('objective');
+  if(!x.message.trim())need.push('key message');
+  if(!x.chan.length&&!x.chanNote.trim())need.push('channels and formats');
+  if(!x.direction.trim())need.push('creative direction');
+  if(!x.am.trim())need.push('account manager');
+  if(j.lines.some((l,i)=>!x.due[i]))m.push('a due date for every line');
+  if(!x.waiting.trim())need.forEach(n=>m.push(n));
+  return m;
+}
+
+/* ---------- html builders ---------- */
+function stageline(now,compact,ended){
+  return '<ol class="stageline'+(compact?' compact':'')+'" aria-label="Stage: '+STAGES[now]+(ended?' (ended)':'')+'">'+
+    STAGES.map((n,i)=>'<li class="'+((i<now||(ended&&i===now))?'done':i===now?'now':'')+'"><span class="bar"></span><span class="lbl">'+n+'</span></li>').join('')+'</ol>';
+}
+function historyHtml(){
+  const items=S.log.length?S.log.slice().reverse().map(e=>'<li>'+esc(e.t)+' · '+esc(e.m)+'</li>').join(''):'<li>No activity yet.</li>';
+  return '<details class="history"><summary>History</summary><ul>'+items+'</ul></details>';
+}
+function routePath(){
+  if(['review','po','xbrief','ready'].includes(S.screen)&&cj())return cj().path;
+  if(['brief','ce'].includes(S.screen))return S.path;
+  if(S.screen==='done'&&S.last)return S.last.path;
+  return null;
+}
+function head(title,sub,btn){
+  const rp=routePath();
+  const tag=rp?' <span class="pill route">'+(rp==='execute'?'Route: piece of work':'Route: estimate only')+'</span>':'';
+  return '<div class="head"><div><h1>'+title+'</h1>'+((sub||tag)?'<p class="sub">'+(sub||'')+tag+'</p>':'')+'</div>'+(btn?'<div class="act">'+btn+'</div>':'')+'</div><p id="hint" class="hint"></p>';
+}
+function clientListHtml(){
+  const q=S.cq.trim().toLowerCase();
+  const out=CLIENTS.map((c,i)=>({c,i})).filter(x=>!q||x.c.toLowerCase().includes(q));
+  if(!out.length)return '<li class="empty">No client matches. Try another name.</li>';
+  return out.map(x=>{const sel=S.client===x.c;
+    return '<li><button data-a="pickClient" data-c="'+x.i+'" aria-selected="'+sel+'">'+esc(x.c)+(sel?'<span class="pill">Selected</span>':'')+'</button></li>'}).join('');
+}
+function resultsHtml(){
+  const q=S.q.trim().toLowerCase();
+  const out=[];
+  ROWS.forEach((r,i)=>{
+    if(S.cat!=='all'&&String(r[0])!==S.cat)return;
+    if(q&&!(r[1].toLowerCase().includes(q)||CATEGORIES[r[0]].toLowerCase().includes(q)))return;
+    out.push(i);
+  });
+  if(!out.length)return '<li class="empty">Nothing matches. Clear the search or pick another category.</li>';
+  return out.map(i=>{
+    const r=ROWS[i];const n=S.lines.filter(l=>l.src===i).length;
+    return '<li><div class="t"><b>'+esc(r[1])+'</b>'+(n?' <span class="pill">Added ×'+n+'</span>':'')+
+      '<div class="meta">'+esc(CATEGORIES[r[0]])+' · '+hrs(r[2])+' junior, '+hrs(r[3])+' senior hours</div></div>'+
+      '<button class="btn small" data-a="add" data-i="'+i+'" aria-label="Add '+esc(r[1])+'">Add</button></li>';
+  }).join('');
+}
+function linesHtml(ro){
+  if(!S.lines.length)return '<div class="empty-state">No lines yet. Pick a deliverable from the catalogue or add a custom line.</div>';
+  return '<table><thead><tr><th>Deliverable</th><th class="n">Junior h</th><th class="n">Senior h</th><th class="n">Price</th><th></th></tr></thead><tbody>'+
+    S.lines.map(l=>'<tr><td><b>'+esc(l.name)+'</b><div class="meta">'+esc(l.cat)+'</div></td>'+
+      '<td class="n"><input class="num" type="number" min="0" step="0.5" data-f="lj" data-id="'+l.id+'" value="'+l.j+'" aria-label="Junior hours for '+esc(l.name)+'"'+(ro?' disabled':'')+'></td>'+
+      '<td class="n"><input class="num" type="number" min="0" step="0.5" data-f="ls" data-id="'+l.id+'" value="'+l.s+'" aria-label="Senior hours for '+esc(l.name)+'"'+(ro?' disabled':'')+'></td>'+
+      '<td class="n" id="lp-'+l.id+'">'+money(linePrice(l))+'</td>'+
+      '<td class="n">'+(ro?'':'<button class="btn small" data-a="rm" data-id="'+l.id+'" aria-label="Remove '+esc(l.name)+'">Remove</button>')+'</td></tr>').join('')+'</tbody></table>';
+}
+function jobLinesHtml(j){
+  return '<table><thead><tr><th>Deliverable</th><th class="n">Junior h</th><th class="n">Senior h</th><th class="n">Price</th></tr></thead><tbody>'+
+    j.lines.map(l=>'<tr><td><b>'+esc(l.name)+'</b><div class="meta">'+esc(l.cat)+'</div></td><td class="n">'+hrs(l.j)+'</td><td class="n">'+hrs(l.s)+'</td><td class="n">'+money(linePrice(l))+'</td></tr>').join('')+'</tbody></table>';
+}
+function totalsHtml(t,am){
+  let h='<div class="tot"><span>Lines</span><b>'+t.n+'</b></div>'+
+    '<div class="tot"><span>Junior hours</span><b>'+hrs(t.j)+' h</b></div>'+
+    '<div class="tot"><span>Senior hours</span><b>'+hrs(t.s)+' h</b></div>';
+  if(S.role==='acc'||S.screen==='magic'){
+    h+='<div class="tot small"><span>Junior '+hrs(t.j)+' h × '+money(RATE_J)+'</span><span>'+money(t.jc)+'</span></div>'+
+       '<div class="tot small"><span>Senior '+hrs(t.s)+' h × '+money(RATE_S)+'</span><span>'+money(t.sc)+'</span></div>';
+  }
+  if(am.on)h+='<div class="tot"><span>Account management '+am.pct+'%</span><b>'+money(t.fee)+'</b></div>';
+  h+='<div class="tot grand"><span>Total cost</span><b id="grand">'+money(t.total)+'</b></div>';
+  return h;
+}
+function amHtml(ro){
+  return '<div class="am"><label class="sw"><input type="checkbox" data-f="amOn" '+(S.am.on?'checked':'')+(ro?' disabled':'')+'> Add account management (optional)</label>'+
+    '<div class="pc"><input type="number" min="0" max="100" step="1" data-f="amPct" value="'+S.am.pct+'" aria-label="Account management percentage" '+(S.am.on&&!ro?'':'disabled')+'><span>% of the total</span></div></div>';
+}
+function mgHtml(){
+  const t=totals();if(!S.lines.length||!t.total)return '';
+  const m=marginOf(S.lines,t.total,0);
+  return '<div class="am"><p class="lab">Margin check</p><div class="tot"><span>Margin</span><b>'+m.pct+'%</b></div><p style="margin:8px 0 0"><span class="pill'+(m.pass?'':' flag')+'">'+(m.pass?'Meets':'Below')+' the '+MIN_MARGIN+'% minimum</span></p><p class="meta" style="margin:8px 0 0">Check this before you submit. Accounts checks it again before approving.</p></div>';
+}
+function panelHtml(title,ro){
+  return '<aside class="panel ctx" aria-label="Live costing"><h2>'+title+'</h2><div id="totals">'+totalsHtml(totals(),S.am)+'</div>'+amHtml(ro)+'<div id="mgwrap">'+mgHtml()+'</div></aside>';
+}
+function flagBanner(j){
+  if(!poFlag(j))return '';
+  return '<div class="flagbanner"><span class="pill flag">PO number pending</span><span>Working under an override: '+esc(j.po.override.reason)+'. Log the PO number when it arrives.</span></div>';
+}
+
+/* ---------- screens: part A ---------- */
+function gateHtml(need){
+  const who=need==='acc'?'Accounts':need==='res'?'Resource':'Client Service';
+  const msg=need==='acc'?'Accounts approves or returns estimates. Switch to Accounts to review this one.':need==='res'?'Resource plans capacity and assigns people.':'Client Service starts jobs and builds the brief.';
+  return head(who+' does this step',msg,'<button id="primary" class="btn primary" data-a="asRole" data-r="'+need+'">Switch to '+who+'</button>')+
+    '<section class="panel"><p style="margin:0 0 12px">You are viewing as '+(S.role==='acc'?'Accounts':S.role==='res'?'Resource':'Client Service')+'.</p>'+
+    (need==='cs'&&S.lines.length&&S.role==='acc'?'<button class="btn" data-a="viewCE">View draft estimate with rate detail</button>':'<p class="meta" style="margin:0">Nothing to show here for this role.</p>')+'</section>';
+}
+function homeHtml(){
+  return head('Start a job','Pick the client, then how the work comes in.','<button id="primary" class="btn primary" data-a="start">Start brief</button>')+
+    '<section class="panel"><label class="lab" for="cq">Client</label>'+
+    '<input id="cq" data-f="cq" type="search" autocomplete="off" placeholder="Start typing a client name" value="'+esc(S.cq)+'">'+
+    '<ul id="clist" class="clist">'+clientListHtml()+'</ul></section>'+
+    '<div class="choices" role="group" aria-label="How the work comes in">'+
+    '<button class="choice" data-a="pickPath" data-p="estimate" aria-pressed="'+(S.path==='estimate')+'"><h2>Request a Cost Estimate</h2><p>The client wants a price first. Accounts approves it by a link, then you send it to the client. When the client accepts, log the PO and write the execution brief.</p></button>'+
+    '<button class="choice" data-a="pickPath" data-p="execute" aria-pressed="'+(S.path==='execute')+'"><h2>Execute a piece of work</h2><p>The work is already agreed. Go straight to the execution brief: who it is for, what it should achieve, how it should sound. Then assign people.</p></button></div>';
+}
+function briefHtml(){
+  const ex=S.path==='execute';
+  return head(S.editJob?'Revise the brief':ex?'Job brief':'Brief',esc(S.client)+' · '+PATHS[S.path],ex?'<button id="primary" class="btn primary" data-a="toXB">Continue to execution brief</button>':'<button id="primary" class="btn primary" data-a="toCE">Continue to cost estimate</button>')+
+    stageline(0)+
+    (ex?'':'<section class="panel"><label class="lab" for="proj">Project name (shown on the estimate)</label><input id="proj" data-f="proj" type="text" autocomplete="off" placeholder="For example Summer Campaign" value="'+esc(S.project)+'"></section>')+
+    '<section class="panel"><label class="lab" for="work">Brief</label><p class="help">What the client is asking for, in your words.</p>'+
+    '<textarea id="work" data-f="work" placeholder="Paste or type the brief here">'+esc(S.working)+'</textarea>'+
+    '<div style="margin-top:8px"><button class="btn small" data-a="sample">Use sample brief</button></div></section>'+
+    '<div class="split"><div>'+
+    '<section class="panel"><h2>Pick from the catalogue</h2>'+
+    '<div class="fields" style="grid-template-columns:1fr 2fr"><div><label class="lab" for="cat">Category</label><select id="cat" data-f="cat"><option value="all">All categories</option>'+
+    CATEGORIES.map((c,i)=>'<option value="'+i+'"'+(S.cat===String(i)?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+    '<div><label class="lab" for="q">Search</label><input id="q" data-f="q" type="search" autocomplete="off" placeholder="Search 213 deliverables" value="'+esc(S.q)+'"></div></div>'+
+    '<ul id="results" class="results" aria-label="Catalogue results">'+resultsHtml()+'</ul></section>'+
+    '<section class="panel"><h2>Add a custom line</h2><div class="row3">'+
+    '<div class="full"><label class="lab" for="cn">Description</label><input id="cn" data-f="cn" type="text" placeholder="What is the work?"></div>'+
+    '<div><label class="lab" for="cj">Junior h</label><input id="cj" data-f="cj" type="number" min="0" step="0.5" placeholder="0"></div>'+
+    '<div><label class="lab" for="cs">Senior h</label><input id="cs" data-f="cs" type="number" min="0" step="0.5" placeholder="0"></div>'+
+    '<div><button class="btn" data-a="addCustom">Add custom line</button></div></div><p id="cerr" class="err" aria-live="polite"></p></section>'+
+    '<section class="panel"><h2>'+(ex?'What will be made':'Lines in this estimate')+'</h2><div id="lines">'+linesHtml(false)+'</div></section>'+
+    (ex?'<section class="panel"><h2>Purchase order</h2><p class="help">If you have the PO number, enter it. Without one the job is flagged until it is logged.</p><label class="lab" for="poref">PO number (optional)</label><input id="poref" data-f="poref" type="text" autocomplete="off" value="'+esc(S.poRef)+'"></section>':'')+
+    '</div>'+panelHtml(ex?'Hours and value':'Estimate so far',false)+'</div>';
+}
+function ceHtml(ro){
+  const sub=esc(S.client||'No client yet')+' · '+(S.path?PATHS[S.path]:'');
+  const btn=ro?'<button id="primary" class="btn primary" data-a="asRole" data-r="cs">Switch to Client Service</button>'
+              :'<button id="primary" class="btn primary" data-a="submit">Submit CE to Accounts</button>';
+  return head('Cost estimate',sub,btn)+stageline(1)+
+    '<div class="split"><section class="panel"><h2>Lines</h2><div id="lines">'+linesHtml(ro)+'</div>'+
+    '<div style="margin-top:16px"><button class="btn" data-a="'+(ro?'noop':'backBrief')+'">'+(ro?'Read only':'Back to brief')+'</button></div></section>'+
+    panelHtml('Live cost',ro)+'</div>';
+}
+function doneHtml(){
+  const j=S.last;
+  return head('CE v'+j.version+' sent to Accounts, total '+money(j.total),'An approval link has been sent to Accounts. They can approve it or return it with a reason, without logging in.',
+      '<button id="primary" class="btn primary" data-a="again">Start another job</button>')+stageline(2)+
+    '<section class="panel"><dl class="kv"><dt>Job</dt><dd>'+j.id+'</dd><dt>Client</dt><dd>'+esc(j.client)+'</dd>'+
+    '<dt>Route</dt><dd>'+'Cost estimate. Once approved, you send it to the client. When they accept, you log the PO.'+'</dd>'+
+    '<dt>Lines</dt><dd>'+j.lines.length+'</dd><dt>Sent</dt><dd>'+esc(j.at)+'</dd></dl>'+
+    '<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-a="viewDoc" data-job="'+j.id+'" data-from="done">View CE document</button><button class="btn" data-a="openLink" data-job="'+j.id+'">View approval link</button><button class="btn" data-a="nav" data-v="overview">View overview</button></div></section>';
+}
+function rowActions(j){
+  const b=(a,t)=>'<button class="btn small" data-a="'+a+'" data-job="'+j.id+'">'+t+'</button>';
+  const cs=S.role==='cs',acc=S.role==='acc';
+  let h='';
+  if(j.state==='accounts')h+=acc?b('review','Review CE'):b('openLink','Approval link');
+  else if(j.state==='approvedEst')h+=acc?b('review','Send to client'):b('markSentRow','Mark as sent');
+  else if(j.state==='sentEst'&&cs)h+=b('acceptEst','Client accepted: log PO');
+  else if(j.state==='returned'&&cs)h+=b('revise','Revise CE');
+  else if(j.state==='po'&&cs)h+=b('openPO','Log PO');
+  else if(j.state==='xb'&&cs)h+=b('openXB','Write execution brief');
+  else if(j.state==='ready')h+=cs?b('openAS','Assign people'):b('openXB','View execution brief');
+  else if(j.state==='assigned')h+=cs?b('openAS','Edit assignments'):'';
+  else if(j.state==='review')h+=b('openDR',cs?'Review delivery':'View delivery');
+  else if(j.state==='delivered')h+=b('markInv','Mark invoiced');
+  if(concernOpen(j)&&cs)h+=b('resolveConcern','Resolve concern');
+  if(cs&&['xb','ready','assigned','review','delivered'].includes(j.state))h+=b('openSpo','Supplier POs');
+  if(j.state==='delivered'||j.state==='invoiced')h+="<button class='btn small' data-a='viewDoc' data-job='"+j.id+"' data-kind='inv' data-from='overview'>Invoice request</button>";
+  if(varOpen(j)&&cs)h+=b('openVarLink','Variance approval link');
+  if(poFlag(j)&&cs&&j.state!=='po')h+=b('openPO','Add PO number');
+  return h+(j.direct?'':b('viewDoc','View CE'));
+}
+function rowHtml(j){
+  const i=info(j);
+  const pills=(poFlag(j)?' <span class="pill flag">PO number pending</span>':'')+(overdue(j)?' <span class="pill flag">Overdue: with Accounts over 48 working hours</span>':'')+
+    (varOpen(j)?' <span class="pill flag">PO variance escalated</span>':'')+(concernOpen(j)?' <span class="pill flag">Concern: '+esc(j.concern.type)+'</span>':'')+
+    (j.xb&&j.xb.waiting&&j.xb.waiting.trim()&&LIVE.concat(['ready']).includes(j.state)?' <span class="pill flag">Waiting for: '+esc(j.xb.waiting)+'</span>':'')+
+    (j.state==='review'&&(j.round||1)>=3?' <span class="pill flag">Scope risk</span>':'')+(j.state==='delivered'?' <span class="pill">Ready to invoice</span>':'');
+  return '<li><span class="dot"></span><div><b>'+j.id+' · '+esc(j.client)+'</b>'+pills+
+    '<div class="meta">'+PATHS[j.path]+' · v'+j.version+' · '+j.lines.length+' lines · '+money(j.total)+' · '+esc(i.label)+'</div>'+
+    (j.state==='returned'&&j.ret.note?'<div class="meta">Note: '+esc(j.ret.note)+'</div>':'')+'</div>'+
+    stageline(i.stage,true,i.ended)+'<div class="acts">'+rowActions(j)+'</div></li>';
+}
+function listHtml(filter,empty){
+  const js=S.jobs.filter(filter).slice().reverse();
+  return js.length?'<ul class="rows">'+js.map(rowHtml).join('')+'</ul>':'<div class="empty-state">'+empty+'</div>';
+}
+function overdueBanner(){
+  const n=S.jobs.filter(overdue).length;
+  return n?'<div class="flagbanner"><span class="pill flag">'+n+' overdue</span><span>'+n+(n>1?' estimates have':' estimate has')+' been with Accounts for more than 48 working hours (Monday to Friday). Chase Accounts.</span></div>':'';
+}
+function ceNo(j){
+  const n=parseInt(String(j.id).replace(/\D/g,''),10)||0;
+  const ci=Math.max(0,CLIENTS.indexOf(j.client))+1;
+  return 'CE-CL'+String(ci).padStart(4,'0')+'-'+new Date().getFullYear()+'-'+String(527+(n%1000)).padStart(5,'0');
+}
+function docHtml(j){
+  if(S.docKind==='inv')return invDocHtml(j);
+  if(S.docKind==='ipo')return ipoDocHtml(j,(j.spo||[]).find(x=>x.id===S.docSid));
+  const fd=d=>d.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'});
+  const issued=new Date(j.sentAt||Date.now()),valid=new Date(issued);valid.setDate(valid.getDate()+30);
+  const base=j.total-j.fee,vat=Math.round(j.total*0.15),incl=j.total+vat;
+  const cents=n=>{const v=Math.round(n*100)/100,s=v.toFixed(2),p=s.split('.');return 'R'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+p[1];};
+  const rows=j.lines.map(l=>{const h=l.j+l.s,a=linePrice(l);return '<tr><td>'+esc(l.name)+'</td><td class="n">'+hrs(h)+'</td><td class="n">'+(h?cents(a/h):'')+'</td><td class="n">'+cents(a)+'</td></tr>';}).join('');
+  const po=j.po&&j.po.number?j.po.number:'Awaiting';
+  const f=(k,v)=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>';
+  const proj=j.project||(j.brief||'').split(/[.\n]/)[0].slice(0,60)||'Project';
+  return head('CE document',j.id+' · v'+j.version+' · the estimate Accounts approves and the client receives.',
+      '<button id="primary" class="btn primary" data-a="print">Print or save as PDF</button>').replace('class="head"','class="head noprint"')+
+    '<article class="panel doc"><div class="top"><div><div class="wm">FORGE</div><div class="meta">Cost estimate</div></div><h2 style="margin:0">COST ESTIMATE</h2></div>'+
+    '<div class="fields"><dl class="kv">'+f('Client company',j.client)+f('Contact person','—')+f('Email','—')+f('VAT no.','—')+f('Address','—')+f('Project',proj)+'</dl>'+
+    '<dl class="kv">'+f('Estimate no.',ceNo(j)+' · V'+j.version)+f('Date issued',fd(issued))+f('Valid until',fd(valid))+f('PO no.',po)+f('Payment terms','30 Days')+f('Prepared by','Asha Mistri')+'</dl></div>'+
+    '<h3>PROJECT OVERVIEW</h3><p>Thank you for sharing the job request for '+esc(proj)+'. We are pleased to present this estimate, which sets out the deliverables, hours and rates in the cost breakdown below, based on the brief received on '+esc(j.date)+'. Any change to scope will be quoted separately. Please let us know if you have any questions; we look forward to working with you.</p>'+
+    '<h3>COST BREAKDOWN</h3><table><thead><tr><th>Deliverable</th><th class="n">Hours</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'+rows+
+    (j.fee?'<tr><td colspan="3">Account management ('+j.amPct+'%)</td><td class="n">'+cents(j.fee)+'</td></tr>':'')+
+    '<tr><td colspan="3" class="n">Subtotal (Excl. VAT)</td><td class="n">'+cents(j.total)+'</td></tr><tr><td colspan="3" class="n">VAT (15%)</td><td class="n">'+cents(vat)+'</td></tr>'+
+    '<tr><td colspan="3" class="n"><b>TOTAL (Incl. VAT)</b></td><td class="n"><b>'+cents(incl)+'</b></td></tr></tbody></table>'+
+    '<h3>PROJECT ASSUMPTIONS</h3><ul><li>Number of concepts included: ______</li><li>Revision rounds included: 3</li><li>Client approvals supplied within agreed timelines</li><li>Additional scope will be quoted separately</li><li>Third-party costs excluded unless stated</li></ul>'+
+    '<h3>TERMS &amp; CONDITIONS</h3><ul><li>Quote valid for 30 days from issue date.</li><li>Work commences upon written approval.</li><li>Additional work outside approved scope will be billed separately.</li><li>Deliverables remain property of FORGE until paid in full.</li><li>Acceptance of this estimate constitutes acceptance of these terms.</li></ul>'+
+    '<h3>CLIENT APPROVAL</h3><p>Name: ______________________________</p><p>Position: ____________________________</p><p>Signature: ___________________________</p><p>Date: _______________________________</p>'+
+    '<p class="meta" style="margin-top:20px">Prototype document with synthetic data. Format follows the Accounts CE template.</p></article>'+
+    '<div class="noprint"><button class="btn" data-a="backDoc">Back</button></div>';
+}
+
+/* ---------- screens: part B ---------- */
+function reviewHtml(){
+  const j=cj(),t=totalsFor(j.lines,j.am),m=margin(j);
+  let btn;
+  if(j.state==='accounts')btn='<button id="primary" class="btn primary" data-a="approve"'+(m.pass?'':' disabled')+'>Approve CE</button>';
+  else if(j.state==='approvedEst')btn='<button id="primary" class="btn primary" data-a="markSent">Mark as sent</button>';
+  else btn='<button id="primary" class="btn primary" data-a="nav" data-v="accounts">Back to Accounts</button>';
+  let left='<section class="panel"><h2>Lines</h2>'+jobLinesHtml(j)+'<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">';
+  if(j.state==='accounts')left+='<button class="btn" data-a="toggleReturn">'+(S.showReturn?'Cancel return':'Return')+'</button>';
+  if(j.state==='approvedEst'||j.state==='sentEst')left+='<button class="btn" data-a="viewDoc" data-job="'+j.id+'" data-from="review">Generate PDF</button>';
+  left+='<button class="btn" data-a="viewDoc" data-job="'+j.id+'" data-from="review">View CE document</button></div></section>';
+  if(j.state==='accounts'&&S.showReturn){
+    left+='<section class="panel"><h2>Return this CE</h2><label class="lab" for="rre">Reason</label><select id="rre" data-f="rre"><option value="">Pick a reason</option>'+
+      REASONS.map(r=>'<option'+(S.rf.reason===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+
+      '<label class="lab" for="rnote" style="margin-top:12px">Note'+(S.rf.reason==='Other'?' (required)':'')+'</label><textarea id="rnote" data-f="rnote" style="min-height:80px">'+esc(S.rf.note)+'</textarea>'+
+      '<div style="margin-top:12px"><button id="retbtn" class="btn" data-a="doReturn" disabled>Return CE</button></div></section>';
+  }
+  if(j.state==='sentEst'){
+    left+='<section class="panel"><h2>Sent to the client</h2><p style="margin:0">Marked as sent by '+esc(j.sent.by)+' on '+esc(j.sent.at)+'. This job ends here and does not go to Assign.</p></section>';
+  }
+  const ctx='<aside class="panel ctx"><h2>Estimate</h2><div id="totals">'+totalsHtml(t,j.am)+'</div>'+
+    '<div class="am"><p class="lab">Margin check</p><div class="tot small"><span>Cost to company</span><span>'+money(m.cost)+'</span></div>'+
+    '<div class="tot"><span>Margin</span><b>'+m.pct+'%</b></div><p style="margin:8px 0 0"><span class="pill'+(m.pass?'':' flag')+'">'+(m.pass?'Meets':'Below')+' the '+MIN_MARGIN+'% minimum</span></p></div></aside>';
+  return head('Accounts review',j.id+' · '+esc(j.client)+' · v'+j.version+' · '+esc(info(j).label),btn)+stageline(info(j).stage,false,info(j).ended)+
+    '<div class="split"><div>'+left+'</div>'+ctx+'</div>';
+}
+function poVar(j){
+  const v=num(S.pf.value);if(!v||v===j.total)return null;
+  const pct=Math.round(Math.abs(v-j.total)/j.total*1000)/10;
+  return {pct,dir:v<j.total?'below':'above',escalated:pct>10};
+}
+function poReadyNow(j){
+  if(!S.pf.number.trim()||!(num(S.pf.value)>0)||!(j.total>0))return false;
+  const pv=poVar(j);if(!pv)return true;
+  return !!S.pf.vreason&&S.pf.vnote.trim().length>0;
+}
+function overrideReady(){return !!S.pf.ore&&(S.pf.ore!=='Other'||S.pf.onote.trim().length>0);}
+function poCheckText(j){
+  const v=num(S.pf.value);
+  if(!S.pf.value)return 'Enter the PO value. A PO that equals the approved CE total of '+money(j.total)+' goes straight through.';
+  if(v===j.total)return 'Matches the approved CE total of '+money(j.total)+'.';
+  const pv=poVar(j);
+  return 'PO value '+money(v)+' is '+pv.pct+'% '+pv.dir+' the approved CE total of '+money(j.total)+'. Give a reason and a note to log it.'+(pv.escalated?' Over 10%, so it goes to Accounts for approval. Work can start at your own risk.':'');
+}
+function poHtml(){
+  const j=cj();
+  const editable=S.role==='cs'&&(j.state==='po'||poFlag(j));
+  const ctx='<aside class="panel ctx"><h2>Approved estimate</h2><div class="tot"><span>CE total</span><b>'+money(j.total)+'</b></div>'+
+    '<div class="tot small"><span>Version</span><span>v'+j.version+'</span></div>'+
+    '<div style="margin-top:12px"><button class="btn small" data-a="viewDoc" data-job="'+j.id+'" data-from="po">View CE document</button></div></aside>';
+  if(!editable){
+    const p=j.po,v=p&&p.variance;
+    return head('Client and PO',j.id+' · '+esc(j.client),'<button id="primary" class="btn primary" data-a="nav" data-v="overview">Back to overview</button>')+stageline(info(j).stage)+
+      '<div class="split"><div>'+flagBanner(j)+varBanner(j)+'<section class="panel"><h2>Purchase order</h2>'+
+      (p?'<dl class="kv"><dt>PO number</dt><dd>'+(p.number?esc(p.number):'Not yet received')+'</dd><dt>PO value</dt><dd>'+(p.value?money(p.value):'Not yet received')+'</dd><dt>Logged</dt><dd>'+esc(p.at)+'</dd>'+
+        (p.override?'<dt>Override</dt><dd>'+esc(p.override.reason)+(p.override.note?' · '+esc(p.override.note):'')+'</dd>':'')+
+        (v?'<dt>Variance</dt><dd>'+v.pct+'% '+v.dir+' the CE. '+esc(v.reason)+' · '+esc(v.note)+'</dd>':'')+'</dl>':'<p style="margin:0">No PO logged yet. Client Service logs it.</p>')+
+      '</section></div>'+ctx+'</div>';
+  }
+  const first=j.state==='po';
+  return head('Client and PO',j.id+' · '+esc(j.client),'<button id="primary" class="btn primary" data-a="logPO" disabled>Log PO</button>')+stageline(3)+
+    '<div class="split"><div>'+flagBanner(j)+
+    '<section class="panel"><h2>Purchase order</h2><p class="help">The client issues a PO for the value of the approved estimate. Work starts once it is logged.</p>'+
+    '<div class="fields"><div><label class="lab" for="pon">PO number</label><input id="pon" data-f="pon" type="text" autocomplete="off" value="'+esc(S.pf.number)+'"></div>'+
+    '<div><label class="lab" for="pov">PO value (R)</label><input id="pov" data-f="pov" type="number" min="0" step="1" value="'+esc(S.pf.value)+'"></div></div>'+
+    '<p id="pocheck" class="err" aria-live="polite">'+esc(poCheckText(j))+'</p>'+
+    '<div id="varsec" hidden><label class="lab" for="vre">Reason for the difference</label><select id="vre" data-f="vre"><option value="">Pick a reason</option>'+VAR_REASONS.map(r=>'<option'+(S.pf.vreason===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+
+    '<label class="lab" for="vnote" style="margin-top:12px">Note (required)</label><textarea id="vnote" data-f="vnote" style="min-height:70px">'+esc(S.pf.vnote)+'</textarea></div>'+
+    '<div class="attach"><button type="button" class="btn small" data-a="soon" data-msg="Attaching the PO as a PDF arrives in the real build.">Attach PO as PDF</button>'+
+    '<input type="text" aria-label="Attachment description" placeholder="Description, for example signed PO from procurement"><span class="meta">Shown for the design. Upload arrives in the real build.</span></div></section>'+
+    (first?'<section class="panel"><h2>No PO number yet?</h2><p class="help">If the client has only confirmed by email, the delivery coordinator can let work go ahead. The job stays flagged until the PO number is logged.</p>'+
+    '<label class="lab" for="ore">Reason</label><select id="ore" data-f="ore"><option value="">Pick a reason</option>'+PO_REASONS.map(r=>'<option'+(S.pf.ore===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+
+    '<label class="lab" for="onote" style="margin-top:12px">Note'+(S.pf.ore==='Other'?' (required)':'')+'</label><textarea id="onote" data-f="onote" style="min-height:80px">'+esc(S.pf.onote)+'</textarea>'+
+    '<div style="margin-top:12px"><button id="ovbtn" class="btn" data-a="override" disabled>Proceed without PO number</button></div></section>':'')+
+    '</div>'+ctx+'</div>';
+}
+function varBanner(j){
+  if(!(j.po&&j.po.variance))return '';
+  const v=j.po.variance;
+  if(!v.escalated)return '<div class="flagbanner"><span class="pill flag">PO variance</span><span>PO is '+v.pct+'% '+v.dir+' the CE. Reason logged.</span></div>';
+  return '<div class="flagbanner"><span class="pill flag">'+(v.approved?'Variance approved':'Escalated to Accounts')+'</span><span>PO is '+v.pct+'% '+v.dir+' the CE. '+(v.approved?'Accounts approved it on '+esc(v.approved)+'.':'Waiting for Accounts. Work can go ahead at the team\'s own risk.')+'</span></div>';
+}
+function chipRow(k,opts,sel,ro){
+  return '<div class="chips">'+opts.map(o=>'<button type="button" class="chip" data-a="xchip" data-k="'+k+'" data-v="'+esc(o)+'" aria-pressed="'+sel.includes(o)+'"'+(ro?' disabled':'')+'>'+esc(o)+'</button>').join('')+'</div>';
+}
+function xbHtml(){
+  const j=cj(),x=j.xb;
+  const ro=j.state!=='xb'||S.role!=='cs';
+  const btn=ro?'<button id="primary" class="btn primary" data-a="nav" data-v="overview">Back to overview</button>'
+              :'<button id="primary" class="btn primary" data-a="xbDone" disabled>Mark brief complete</button>';
+  const open=(key,ph)=>'<textarea data-f="xb_'+key+'" rows="1" placeholder="'+ph+'" aria-label="'+ph+'"'+(ro?' disabled':'')+'>'+esc(x[key])+'</textarea>';
+  const prev=S.jobs.filter(o=>o!==j&&o.client===j.client&&o.xb&&(o.xb.aud.length||o.xb.chan.length));
+  const reuse=ro?'':'<div class="reuse"><label class="lab" for="reuse">Start from a previous brief</label><select id="reuse" data-f="xbreuse"><option value="">'+(prev.length?'Pick an earlier brief for '+esc(j.client):'No earlier brief for this client')+'</option>'+prev.map(o=>'<option value="'+o.id+'">'+o.id+' · '+o.lines.length+' lines</option>').join('')+'</select><span class="meta">Copies audience, tone and channels. You can edit everything.</span></div>';
+  const sizes=x.chan.map(c=>'<div class="sizes"><span class="meta">'+esc(c)+' sizes</span>'+chipRow('sizes',CHANS[c].map(s=>c+': '+s),x.sizes,ro)+'</div>').join('');
+  const left='<section class="panel writing">'+reuse+
+    '<label class="q">Who is this for?</label>'+chipRow('aud',AUD,x.aud,ro)+open('audNote','Anything else about the audience')+
+    '<label class="q">What should it achieve?</label>'+chipRow('obj',OBJ,x.obj,ro)+open('objNote','Anything else about the objective')+
+    '<label class="q" for="xm">What is the one thing they should take away?</label><textarea id="xm" data-f="xb_message" rows="1" placeholder="The key message in one sentence"'+(ro?' disabled':'')+'>'+esc(x.message)+'</textarea>'+
+    '<label class="q">How should it sound?</label>'+chipRow('tones',TONES,x.tones,ro)+open('toneNote','Anything else about the tone')+
+    '<label class="q">Where will it run, and in what formats?</label>'+chipRow('chan',Object.keys(CHANS),x.chan,ro)+sizes+open('chanNote','Anything else about channels, quantities or sizes')+
+    '<label class="q" for="xd">What is the creative direction?</label><textarea id="xd" data-f="xb_direction" rows="1" placeholder="Look, feel, references, things to avoid"'+(ro?' disabled':'')+'>'+esc(x.direction)+'</textarea>'+
+    '<label class="q">What do we need from the client?</label>'+chipRow('needs',NEEDS,x.needs,ro)+open('needNote','Anything else we are waiting on')+
+    '<label class="q" for="xl">Links</label><textarea id="xl" data-f="xb_links" rows="1" placeholder="Paste links to shared folders, references or files"'+(ro?' disabled':'')+'>'+esc(x.links)+'</textarea>'+
+    '<div class="attach"><button type="button" class="btn small" data-a="soon" data-msg="File upload arrives in the real build.">Add attachment</button><input type="text" aria-label="Attachment description" placeholder="Description, so people know how to use the file"><span class="meta">Shown for the design. Upload arrives in the real build.</span></div>'+
+    '<label class="q">Who receives the finished work?</label><div class="fields"><div><label class="lab" for="xam">Account manager</label><input id="xam" data-f="xb_am" type="text" value="'+esc(x.am)+'"'+(ro?' disabled':'')+'></div>'+
+    '<div><label class="lab" for="xcc">Client contact, if it goes out externally</label><input id="xcc" data-f="xb_contact" type="text" value="'+esc(x.contact)+'"'+(ro?' disabled':'')+'></div></div>'+
+    '<label class="q" for="xw">Ready, but waiting for something?</label><textarea id="xw" data-f="xb_waiting" rows="1" placeholder="Type what is outstanding. The job can still go to Assign, with a Waiting for tag. It is information only."'+(ro?' disabled':'')+'>'+esc(x.waiting)+'</textarea>'+
+    '</section>';
+  const sold='<aside class="panel ctx sticky"><h2>'+(j.direct?'What will be made':'What was sold')+'</h2><p class="help">'+(j.direct?'The lines for this job. Set a due date for each.':'The approved CE lines. Set a due date for each.')+'</p><ul class="sold">'+
+    j.lines.map((l,i)=>'<li><b>'+esc(l.name)+'</b><div class="meta">'+esc(l.cat)+'</div><label class="lab" for="due'+i+'">Due</label><input id="due'+i+'" type="date" data-f="due" data-i="'+i+'" value="'+esc(x.due[i]||'')+'"'+(ro?' disabled':'')+'></li>').join('')+
+    '</ul><details style="margin-top:12px"><summary class="meta">CE brief</summary><p style="white-space:pre-wrap;margin:8px 0 0">'+esc(j.brief)+'</p></details></aside>';
+  return head('Execution brief',j.id+' · '+esc(j.client)+' · what the team will actually make',btn)+stageline(3)+
+    flagBanner(j)+varBanner(j)+'<div class="split">'+left+sold+'</div>';
+}
+
+function readyHtml(){
+  const j=cj();
+  return head('Ready for Assign',j.id+' · '+esc(j.client)+'. PO logged and execution brief complete.','<button id="primary" class="btn primary" data-a="openAS" data-job="'+j.id+'">Go to Assign</button>')+stageline(4)+
+    '<section class="panel"><p style="margin:0">Client Service can now assign people to each line.</p></section>';
+}
+
+
+/* ---------- capacity and assign ---------- */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c,12);};
+const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+const onLeave=(p,k)=>!!p&&S.leave.some(l=>l.person===p&&l.from<=k&&k<=l.to);
+const isWork=(d,p)=>d.getDay()!==0&&d.getDay()!==6&&!S.hol.includes(iso(d))&&!onLeave(p,iso(d));
+const DAYH=8;
+function capOf(p,wk){let n=0;const m=pd(wk);for(let i=0;i<5;i++){const x=new Date(m);x.setDate(x.getDate()+i);if(isWork(x,p))n++;}return n*DAYH;}
+const weekLabel=k=>pd(k).toLocaleDateString('en-ZA',{day:'2-digit',month:'short'});
+function spread(hours,start,end,who){
+  const out={};if(!start||!end)return out;
+  const a=pd(start),b=pd(end);if(b<a)return out;
+  const days=[];for(let x=new Date(a);x<=b;x.setDate(x.getDate()+1))if(isWork(x,who))days.push(new Date(x));
+  if(!days.length)return out;
+  const per=hours/days.length;
+  days.forEach(d=>{const k=iso(mondayOf(d));out[k]=(out[k]||0)+per;});
+  return out;
+}
+const lineHrs=l=>l.j+l.s;
+const allocs=(j,i)=>(j.alloc&&j.alloc[i])||[];
+const sumAlloc=(j,i)=>allocs(j,i).reduce((a,x)=>a+num(x.hours),0);
+const LIVE=['assigned','review','delivered','invoiced'];
+function weeks(){const m=mondayOf(new Date());const w=[];const n=Math.ceil(S.capDays/7);for(let i=0;i<n;i++){const x=new Date(m);x.setDate(x.getDate()+7*i);w.push(iso(x));}return w;}
+function loadMap(draft){
+  const m={};
+  const add=job=>job.lines.forEach((l,i)=>allocs(job,i).forEach(a=>{
+    if(!a.person||!a.start||!a.due)return;
+    const sp=spread(num(a.hours),a.start,a.due,a.person);
+    Object.keys(sp).forEach(k=>{m[a.person]=m[a.person]||{};m[a.person][k]=(m[a.person][k]||0)+sp[k];});}));
+  S.jobs.forEach(j=>{if(LIVE.includes(j.state)||j===draft)add(j);});
+  return m;
+}
+function overbooked(m){
+  const o=[];Object.keys(m).forEach(p=>Object.keys(m[p]).forEach(k=>{{const c=capOf(p,k);if(m[p][k]>c+0.05)o.push({p,k,h:m[p][k],cap:c});}}));
+  return o;
+}
+function suggest(j,i,start,due){
+  const l=j.lines[i],pool=poolOf(l.cat);
+  let c=PEOPLE.filter(p=>p.p.includes(pool));
+  const lv=c.filter(p=>(p.l==='Senior')===(l.s>=l.j));if(lv.length)c=lv;
+  const m=loadMap();const ws=Object.keys(spread(1,start,due));
+  let best=c[0],bf=-1e9;
+  c.forEach(p=>{const used=ws.reduce((a,k)=>a+((m[p.n]&&m[p.n][k])||0),0);const free=ws.reduce((a,k)=>a+capOf(p.n,k),0)-used;if(free>bf){bf=free;best=p;}});
+  return {person:best?best.n:'',free:Math.round(bf)};
+}
+function initAlloc(j){
+  j.over=j.over||{};
+  if(j.alloc)return;
+  j.alloc={};const start=iso(new Date());
+  j.lines.forEach((l,i)=>{const due=j.xb.due[i];const s=suggest(j,i,start,due);
+    j.alloc[i]=[{person:s.person,label:'',hours:lineHrs(l),start,due,suggested:true,free:s.free}];});
+}
+function asMissing(j){
+  const m=[];
+  j.lines.forEach((l,i)=>{
+    const al=allocs(j,i);
+    if(!al.length){m.push('Add a person for '+l.name+'.');return;}
+    al.forEach(a=>{
+      if(!a.person)m.push('Pick a person for '+l.name+'.');
+      else if(!(num(a.hours)>0))m.push('Enter planned hours for '+a.person+' on '+l.name+'.');
+      else if(!a.start||!a.due)m.push('Set a start and due date for '+a.person+' on '+l.name+'.');
+      else if(a.start>a.due)m.push('Start date for '+a.person+' is after the due date.');});
+    if(sumAlloc(j,i)>lineHrs(l)+0.05&&!(j.over[i]||'').trim())m.push('Planned hours on '+l.name+' are more than sold. Add a note.');
+  });
+  return m;
+}
+function ledger(){
+  const L={};POOLS.forEach(p=>L[p]={held:0,conf:0,asg:0});
+  S.jobs.forEach(j=>{const key=j.state==='po'?'held':(j.state==='xb'||j.state==='ready')?'conf':LIVE.includes(j.state)?'asg':null;
+    if(!key)return;j.lines.forEach(l=>{L[poolOf(l.cat)][key]+=lineHrs(l);});});
+  return L;
+}
+function capSwitch(){
+  return '<div class="capsw"><label class="lab" for="capdays">Window</label><select id="capdays" data-f="capdays"><option value="30"'+(S.capDays===30?' selected':'')+'>30 days</option><option value="60"'+(S.capDays===60?' selected':'')+'>60 days</option></select></div>';
+}
+function capGrid(m){
+  const ws=weeks();
+  return '<div class="scrollx"><table class="cap"><thead><tr><th>Person</th>'+ws.map(w=>'<th class="n">Wk '+weekLabel(w)+'</th>').join('')+'</tr></thead><tbody>'+
+    PEOPLE.map(pp=>'<tr><td><b>'+esc(pp.n)+'</b><div class="meta">'+pp.l+' · '+pp.p.join(', ')+'</div></td>'+
+      ws.map(w=>{const h=(m[pp.n]&&m[pp.n][w])||0;const cp=capOf(pp.n,w);const over=h>cp+0.05;
+        return '<td class="n'+(over?' over':'')+'">'+hrs(h)+' / '+hrs(cp)+' h'+(cp<40?'<div class="meta">'+(cp===0?'Away all week':'Reduced week')+'</div>':'')+(over?'<div><span class="pill flag">Over-booked</span></div>':'')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div>'+
+    '<p class="meta" style="margin:10px 0 0">Weekends, public holidays and booked leave are taken out of working days.</p>';
+}
+function ledgerHtml(){
+  const L=ledger();
+  return '<table><thead><tr><th>Pool</th><th class="n">Soft-held, waiting for PO</th><th class="n">Confirmed, to assign</th><th class="n">Assigned</th></tr></thead><tbody>'+
+    POOLS.map(p=>'<tr><td><b>'+p+'</b></td><td class="n">'+hrs(L[p].held)+' h</td><td class="n">'+hrs(L[p].conf)+' h</td><td class="n">'+hrs(L[p].asg)+' h</td></tr>').join('')+'</tbody></table>';
+}
+function obBanner(m){
+  const o=overbooked(m);if(!o.length)return '';
+  return '<div class="flagbanner"><span class="pill flag">Over-booked</span><span>'+o.map(x=>esc(x.p)+' has '+hrs(x.h)+' h in the week of '+weekLabel(x.k)).join('; ')+'. The limit is '+hrs(o[0].cap)+' h or less a week, depending on holidays and leave. You can still confirm, but the plan is flagged.</span></div>';
+}
+function assignqHtml(){
+  const js=S.jobs.filter(j=>j.state==='ready'||IN_DELIVERY.includes(j.state)).slice().reverse();
+  return head('Assign','Client Service assigns people. Capacity is 8 hours a day per person, weekdays only, less public holidays and booked leave.','<button id="primary" class="btn primary" data-a="nav" data-v="overview">Open overview</button>')+
+    obBanner(loadMap())+
+    '<section class="panel"><h2>Jobs to assign or manage</h2>'+(js.length?'<ul class="rows">'+js.map(rowHtml).join('')+'</ul>':'<div class="empty-state">No job is ready. A job arrives here once its PO is logged and its execution brief is complete.</div>')+'</section>'+
+    '<section class="panel"><div class="sechead"><h2>Capacity</h2>'+capSwitch()+'</div>'+capGrid(loadMap())+'</section>'+
+    '<section class="panel"><h2>Hours held by pool</h2>'+ledgerHtml()+'</section>'+calHtml();
+}
+const LEAVE_WHY=['Annual leave','Sick leave','Training','Other'];
+function calHtml(){
+  const hol=S.hol.map(d=>'<li><span>'+esc(pd(d).toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}))+'</span><button class="btn small" data-a="holDel" data-d="'+d+'" aria-label="Remove '+d+'">Remove</button></li>').join('');
+  const lv=S.leave.map((l,n)=>'<li><span><b>'+esc(l.person)+'</b> · '+esc(l.reason)+' · '+esc(l.from)+(l.to!==l.from?' to '+esc(l.to):'')+'</span><button class="btn small" data-a="lvDel" data-n="'+n+'">Remove</button></li>').join('');
+  return '<section class="panel"><h2>Public holidays</h2><p class="help">Preset list. These days are never counted as working days. Add or remove dates when the list changes. Sample dates until the real list is loaded.</p>'+
+    '<ul class="rows plain">'+(hol||'<li class="meta">None set.</li>')+'</ul>'+
+    '<div class="inl"><label class="lab" for="hold">Add a date</label><input id="hold" type="date" data-f="hold" value="'+esc(S.hd)+'"><button class="btn small" data-a="holAdd">Add holiday</button></div></section>'+
+    '<section class="panel"><h2>Adjust capacity: leave, sick, training</h2><p class="help">Only Client Service can change a person\'s capacity. Their hours drop for those days and the plan is re-checked.</p>'+
+    '<ul class="rows plain">'+(lv||'<li class="meta">No adjustments booked.</li>')+'</ul>'+
+    '<div class="inl"><label class="lab" for="lvp">Person</label><select id="lvp" data-f="lvp"><option value="">Pick a person</option>'+PEOPLE.map(x=>'<option'+(S.lv.person===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+
+    '<label class="lab" for="lvr">Reason</label><select id="lvr" data-f="lvr"><option value="">Pick a reason</option>'+LEAVE_WHY.map(x=>'<option'+(S.lv.reason===x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
+    '<label class="lab" for="lvf">From</label><input id="lvf" type="date" data-f="lvf" value="'+esc(S.lv.from)+'"><label class="lab" for="lvt">To</label><input id="lvt" type="date" data-f="lvt" value="'+esc(S.lv.to)+'">'+
+    '<button class="btn small" data-a="lvAdd">Add adjustment</button></div></section>';
+}
+function reChanges(j){
+  const c=[];if(!j.orig)return c;
+  j.lines.forEach((l,i)=>allocs(j,i).forEach((a,k)=>{const o=j.orig[i]&&j.orig[i][k];if(o&&o!==a.person)c.push({line:l.name,from:o,to:a.person});}));
+  return c;
+}
+function assignHtml(){
+  const j=cj();if(!j)return assignqHtml();
+  initAlloc(j);
+  const planning=j.state==='ready',reassign=IN_DELIVERY.includes(j.state);
+  const m=loadMap(planning?j:null);
+  const btn=planning?'<button id="primary" class="btn primary" data-a="assignDone" disabled>Confirm assignments</button>'
+    :reassign?'<button id="primary" class="btn primary" data-a="saveRe" disabled>Save reassignment</button>'
+    :'<button id="primary" class="btn primary" data-a="nav" data-v="assignq">Back to Assign</button>';
+  const rows=j.lines.map((l,i)=>{
+    const pool=poolOf(l.cat),ppl=PEOPLE.filter(x=>x.p.includes(pool));
+    const sold=lineHrs(l),tot=sumAlloc(j,i),over=tot>sold+0.05;
+    const al=allocs(j,i).map((a,k)=>{
+      const first=k===0&&a.suggested&&planning;
+      return '<div class="alloc">'+
+        '<div><label class="lab">Person</label><select data-f="aperson" data-i="'+i+'" data-k="'+k+'"'+(planning||reassign?'':' disabled')+'><option value="">Pick a person</option>'+ppl.map(x=>'<option'+(a.person===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+
+        (first?'<div class="meta">Suggested: right pool and level, most free hours before the due date (about '+a.free+' h free).</div>':'')+'</div>'+
+        '<div><label class="lab">Label</label><input type="text" data-f="alabel" data-i="'+i+'" data-k="'+k+'" placeholder="e.g. brand strategy" value="'+esc(a.label)+'"'+(planning?'':' disabled')+'></div>'+
+        '<div><label class="lab">Planned h</label><input type="number" min="0" step="0.5" data-f="ahours" data-i="'+i+'" data-k="'+k+'" value="'+esc(a.hours)+'"'+(planning?'':' disabled')+'></div>'+
+        '<div><label class="lab">Start</label><input type="date" data-f="astart" data-i="'+i+'" data-k="'+k+'" value="'+esc(a.start)+'"'+(planning?'':' disabled')+'></div>'+
+        '<div><label class="lab">Due</label><input type="date" data-f="adue" data-i="'+i+'" data-k="'+k+'" value="'+esc(a.due)+'"'+(planning?'':' disabled')+'></div>'+
+        '<div>'+(planning&&allocs(j,i).length>1?'<button class="btn small" data-a="arm" data-i="'+i+'" data-k="'+k+'">Remove</button>':'')+'</div></div>';}).join('');
+    return '<li class="asgline"><div class="asghead"><div><b>'+esc(l.name)+'</b><div class="meta">'+pool+' pool · due '+esc(j.xb.due[i]||'not set')+'</div></div>'+
+      '<div class="asgsum">Sold '+hrs(sold)+' h · Planned '+hrs(tot)+' h'+(over?' <span class="pill flag">More than sold</span>':'')+'</div></div>'+al+
+      (over&&planning?'<label class="lab">Why more hours than sold? (required)</label><textarea data-f="aover" data-i="'+i+'" style="min-height:60px">'+esc(j.over[i]||'')+'</textarea>':'')+
+      (planning?'<div style="margin-top:8px"><button class="btn small" data-a="aadd" data-i="'+i+'">Add another person</button></div>':'')+'</li>';}).join('');
+  const reBox=reassign?'<section class="panel"><h2>Reassign</h2><p class="help">Change a person above if someone leaves or the work moves. History records who was replaced and why.</p>'+
+    '<label class="lab" for="rer">Reason for the change</label><textarea id="rer" data-f="rer" style="min-height:60px">'+esc(S.reReason)+'</textarea></section>':'';
+  return head('Assign people',j.id+' · '+esc(j.client)+' · '+esc(info(j).label),btn)+stageline(info(j).stage,false,info(j).ended)+flagBanner(j)+waitBanner(j)+obBanner(m)+
+    '<section class="panel"><h2>Lines</h2><p class="help">Start is the first day this person\'s hours are blocked in capacity. It defaults to today. Move it later to start later. A weekend or holiday start counts from the next working day. Planned hours default to hours sold and can go lower freely.</p><ul class="asgrows">'+rows+'</ul></section>'+reBox+
+    '<section class="panel"><div class="sechead"><h2>Capacity with this plan</h2>'+capSwitch()+'</div>'+capGrid(m)+'</section>';
+}
+function waitBanner(j){
+  return j.xb&&j.xb.waiting&&j.xb.waiting.trim()?'<div class="flagbanner"><span class="pill flag">Waiting for</span><span>'+esc(j.xb.waiting)+'. Information only, it does not stop work.</span></div>':'';
+}
+
+/* ---------- delivery, invoicing, board ---------- */
+function plannedFor(j,p){let s=0;j.lines.forEach((l,i)=>allocs(j,i).forEach(a=>{if(a.person===p)s+=num(a.hours);}));return s;}
+const hoursOf=(j,p)=>(j.hours||[]).filter(x=>!p||x.person===p);
+const actualFor=(j,p)=>hoursOf(j,p).reduce((a,x)=>a+x.h,0);
+const actualJob=j=>actualFor(j);
+const dayName=k=>pd(k).toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short'});
+function hoursCheck(date,h){
+  if(!date)return 'Pick the date you worked.';
+  if(!(h>0))return 'Enter the hours.';
+  if(h>16)return 'That is more than 16 hours in a day. Check the number.';
+  const d=pd(date);
+  if(d.getDay()===0||d.getDay()===6)return 'That is a weekend. Hours are not logged on weekends.';
+  if(S.hol.includes(date))return 'That is a public holiday. Hours are not logged on public holidays.';
+  if(date>iso(new Date()))return 'That date is in the future.';
+  return '';
+}
+function varText(pl,ac){
+  const d=Math.round((ac-pl)*10)/10,pc=pl>0?Math.round(Math.abs(d)/pl*100):0;
+  if(Math.abs(d)<0.05)return {txt:'On plan',over:false};
+  return {txt:(d>0?'+':'')+hrs(d)+' h '+(d>0?'over':'under')+' ('+pc+'%)',over:d>0};
+}
+const varPill=(pl,ac)=>{const v=varText(pl,ac);return '<span class="pill'+(v.over?' flag':'')+'">'+v.txt+'</span>';};
+const myJobs=()=>S.jobs.filter(j=>IN_DELIVERY.includes(j.state)&&j.lines.some((l,i)=>allocs(j,i).some(a=>a.person===S.me)));
+function briefSummary(j){
+  const x=j.xb,t=(a,n)=>[a.join(', '),n].filter(Boolean).join('. ')||'Not given';
+  const dl=(k,v)=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>';
+  return '<dl class="kv">'+dl('Audience',t(x.aud,x.audNote))+dl('Objective',t(x.obj,x.objNote))+dl('Key message',x.message||'Not given')+dl('Tone',t(x.tones,x.toneNote))+
+    dl('Channels and formats',[x.chan.join(', '),x.sizes.join('; '),x.chanNote].filter(Boolean).join('. ')||'Not given')+dl('Creative direction',x.direction||'Not given')+
+    dl('From the client',t(x.needs,x.needNote))+dl('Links',x.links||'None')+dl('Send finished work to','Account manager: '+(x.am||'not set')+(x.contact?' · Client contact: '+x.contact:''))+'</dl>';
+}
+function tasksHtml(){
+  const js=myJobs();
+  return head('My tasks','Work assigned to you.','<button id="primary" class="btn primary" data-a="nav" data-v="overview">Open overview</button>')+
+    '<section class="panel"><label class="lab" for="me">Viewing tasks for</label><select id="me" data-f="me">'+PEOPLE.map(p=>'<option'+(p.n===S.me?' selected':'')+'>'+esc(p.n)+'</option>').join('')+'</select></section>'+
+    (js.length?'<ul class="rows">'+js.map(j=>{
+      const mine=[];j.lines.forEach((l,i)=>allocs(j,i).forEach(a=>{if(a.person===S.me)mine.push(a);}));
+      const h=mine.reduce((s,a)=>s+num(a.hours),0),due=mine.map(a=>a.due).sort()[0];
+      return '<li><span class="dot"></span><div><b>'+j.id+' · '+esc(j.client)+'</b>'+(j.xb.waiting?' <span class="pill flag">Waiting for</span>':'')+(concernOpen(j)?' <span class="pill flag">Concern raised</span>':'')+'<div class="meta">'+hrs(h)+' planned hours · first due '+esc(due)+' · '+esc(info(j).label)+'</div></div><div></div><div class="acts"><button class="btn small" data-a="openTask" data-job="'+j.id+'">Open task</button></div></li>';}).join('')+'</ul>':'<div class="empty-state">No tasks for '+esc(S.me)+'. Tasks appear here once Client Service assigns work.</div>');
+}
+function taskHtml(){
+  const j=cj();if(!j)return tasksHtml();
+  const mine=[];j.lines.forEach((l,i)=>allocs(j,i).forEach(a=>{if(a.person===S.me)mine.push({l,a});}));
+  const planned=mine.reduce((s,x)=>s+num(x.a.hours),0),act=actualFor(j,S.me),mh=hoursOf(j,S.me).slice().sort((a,b)=>a.date<b.date?-1:1);
+  const inRev=j.state==='review';
+  const btn=inRev?'<button id="primary" class="btn primary" data-a="nav" data-v="tasks">Back to my tasks</button>':'<button id="primary" class="btn primary" data-a="reqReview">Request review</button>';
+  const msgs=(j.msgs||[]).map(m=>'<li><b>'+esc(m.by)+'</b> · '+esc(m.t)+'<div>'+esc(m.m)+'</div></li>').join('');
+  return head('Task',j.id+' · '+esc(j.client)+' · '+esc(info(j).label),btn)+
+    (concernOpen(j)?'<div class="flagbanner"><span class="pill flag">Concern raised</span><span>'+esc(j.concern.type)+(j.concern.note?': '+esc(j.concern.note):'')+'. Client Service can see it as a blocker.</span></div>':'')+waitBanner(j)+
+    '<div class="split"><div><section class="panel"><h2>The brief</h2>'+briefSummary(j)+'</section>'+
+    '<section class="panel"><h2>Raise a concern</h2><p class="help">Anything that stops you meeting the date, missing information, or an incomplete brief. Client Service sees it straight away.</p>'+
+    '<label class="lab" for="cty">What is the concern?</label><select id="cty" data-f="cty"><option value="">Pick one</option>'+CONCERNS.map(c=>'<option'+(S.cn.type===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'+
+    '<label class="lab" for="cno" style="margin-top:12px">Note</label><textarea id="cno" data-f="cno" style="min-height:70px">'+esc(S.cn.note)+'</textarea>'+
+    '<div style="margin-top:12px"><button id="cbtn" class="btn" data-a="raiseConcern" disabled>Raise concern</button></div></section>'+
+    '<section class="panel"><h2>Message</h2>'+(msgs?'<ul class="msgs">'+msgs+'</ul>':'<p class="meta" style="margin:0 0 8px">No messages yet.</p>')+
+    '<textarea data-f="msg" style="min-height:70px" aria-label="Message" placeholder="Write a message to Client Service">'+esc(S.msg)+'</textarea><div style="margin-top:8px"><button class="btn" data-a="sendMsg">Send message</button></div></section></div>'+
+    '<aside class="panel ctx"><h2>Your work</h2><ul class="sold">'+mine.map(x=>'<li><b>'+esc(x.l.name)+'</b>'+(x.a.label?'<div class="meta">'+esc(x.a.label)+'</div>':'')+'<div class="meta">'+hrs(num(x.a.hours))+' h planned · due '+esc(x.a.due)+'</div></li>').join('')+'</ul>'+
+    '<div class="am"><p class="lab">Hours</p><div class="tot"><span>Planned</span><b>'+hrs(planned)+' h</b></div><div class="tot"><span>Actual so far</span><b>'+hrs(act)+' h</b></div>'+
+    '<div class="tot"><span>Variance</span>'+varPill(planned,act)+'</div>'+
+    '<label class="lab" for="hld" style="margin-top:8px">Log actual hours</label><p class="help" style="margin:0 0 6px">Pick the day you worked and the hours it took. Weekends and public holidays cannot be logged.</p><input id="hld" type="date" data-f="hld" max="'+iso(new Date())+'" value="'+esc(S.hl.date)+'" aria-label="Date worked"><input id="hlh" type="number" min="0" step="0.5" data-f="hlh" placeholder="Hours" aria-label="Hours worked" style="margin-top:6px" value="'+esc(S.hl.hours)+'"><div id="hlerr" class="err" role="alert">'+esc(S.hlErr)+'</div><div style="margin-top:8px"><button class="btn small" data-a="logHours">Add hours</button></div>'+
+    (mh.length?'<ul class="rows plain" style="margin-top:10px">'+mh.map(x=>'<li><span>'+esc(dayName(x.date))+' · <b>'+hrs(x.h)+' h</b></span><button class="btn small" data-a="delHours" data-hid="'+x.id+'">Remove</button></li>').join('')+'</ul>':'')+'</div>'+
+    '<div class="attach" style="display:block"><button type="button" class="btn small" data-a="soon" data-msg="Uploading a version arrives in the real build.">Attach a version</button><input type="text" aria-label="Attachment description" placeholder="Description of this version" style="margin-top:8px"><span class="meta">Shown for the design. Upload arrives in the real build.</span></div></aside></div>';
+}
+function delrevHtml(){
+  const j=cj();
+  const can=S.role==='cs'&&j.state==='review';
+  const rnd=j.round||1;
+  const act='';
+  const planned=j.lines.reduce((s,l,i)=>s+sumAlloc(j,i),0),actT=actualJob(j);
+  const btn=can?'<button id="primary" class="btn primary" data-a="approveDel">Approve delivery</button>':'<button id="primary" class="btn primary" data-a="nav" data-v="overview">Back to overview</button>';
+  return head('Review delivery',j.id+' · '+esc(j.client)+' · round '+rnd,btn)+stageline(info(j).stage,false,info(j).ended)+
+    (rnd>=3?'<div class="flagbanner"><span class="pill flag">Scope risk</span><span>This is review round '+rnd+'. Check whether the scope has changed. It does not block anything.</span></div>':'')+
+    '<div class="split"><div><section class="panel"><h2>The brief</h2>'+briefSummary(j)+'</section>'+
+    (can?'<section class="panel"><h2>Send back</h2><label class="lab" for="rvr">Reason</label><select id="rvr" data-f="rvr"><option value="">Pick a reason</option>'+REASONS.map(r=>'<option'+(S.rv.reason===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+
+    '<label class="lab" for="rvn" style="margin-top:12px">Note'+(S.rv.reason==='Other'?' (required)':'')+'</label><textarea id="rvn" data-f="rvn" style="min-height:70px">'+esc(S.rv.note)+'</textarea>'+
+    '<div style="margin-top:12px"><button id="sbbtn" class="btn" data-a="sendBack" disabled>Send back</button></div></section>':'')+'</div>'+
+    '<aside class="panel ctx"><h2>Hours</h2><div class="tot"><span>Planned</span><b>'+hrs(planned)+' h</b></div><div class="tot"><span>Actual</span><b>'+hrs(actT)+' h</b></div><div class="tot"><span>Variance</span>'+varPill(planned,actT)+'</div>'+
+    '<table style="margin-top:12px"><thead><tr><th>Person</th><th class="n">Planned</th><th class="n">Actual</th><th class="n">Variance</th></tr></thead><tbody>'+PEOPLE.filter(p=>plannedFor(j,p.n)||actualFor(j,p.n)).map(p=>'<tr><td>'+esc(p.n)+'</td><td class="n">'+hrs(plannedFor(j,p.n))+' h</td><td class="n">'+hrs(actualFor(j,p.n))+' h</td><td class="n">'+varPill(plannedFor(j,p.n),actualFor(j,p.n))+'</td></tr>').join('')+'</tbody></table>'+
+    '<div class="am"><p class="lab">Value</p><div class="tot"><span>Estimate total</span><b>'+money(j.total)+'</b></div></div></aside></div>';
+}
+function boardHtml(){
+  const live=S.jobs.filter(j=>j.state!=='returned'&&j.state!=='accounts'),all=S.jobs;
+  const sum=f=>S.jobs.filter(f).reduce((a,j)=>a+j.total,0),cnt=f=>S.jobs.filter(f).length;
+  const groups=[['With Accounts',j=>j.state==='accounts'],['Estimate approved or sent',j=>j.state==='approvedEst'||j.state==='sentEst'],['Waiting for PO',j=>j.state==='po'],['Execution brief to write',j=>j.state==='xb'],['Ready to assign',j=>j.state==='ready'],['In delivery',j=>IN_DELIVERY.includes(j.state)],['Delivered, ready to invoice',j=>j.state==='delivered'],['Invoiced',j=>j.state==='invoiced']];
+  const tile=(k,v,s)=>'<div class="tile static"><span class="meta">'+k+'</span><b>'+v+'</b>'+(s?'<span class="meta">'+s+'</span>':'')+'</div>';
+  const byClient=CLIENTS.map(c=>({c,v:S.jobs.filter(j=>j.client===c&&j.state!=='returned'&&j.state!=='accounts').reduce((a,j)=>a+j.total,0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const mx=Math.max(1,...byClient.map(x=>x.v));
+  const DONE=['review','delivered','invoiced'];const ppl=PEOPLE.map(p=>{let pl=0,ac=0;S.jobs.forEach(j=>{if(!DONE.includes(j.state))return;j.lines.forEach((l,i)=>allocs(j,i).forEach(a=>{if(a.person===p.n)pl+=num(a.hours);}));ac+=actualFor(j,p.n);});return {n:p.n,pl,ac};}).filter(x=>x.pl||x.ac);
+  return head('Board view','Read-only summary of briefs, value and what can be invoiced.','<button id="primary" class="btn primary" data-a="nav" data-v="overview">Open overview</button>')+
+    '<div class="strip">'+tile('Briefs received',all.length)+tile('Estimated value',money(all.reduce((a,j)=>a+j.total,0)))+
+    tile('Ready to invoice',money(sum(j=>j.state==='delivered')),cnt(j=>j.state==='delivered')+' jobs delivered')+tile('Invoiced',money(sum(j=>j.state==='invoiced')))+
+    tile('In delivery',money(sum(j=>IN_DELIVERY.includes(j.state))),cnt(j=>IN_DELIVERY.includes(j.state))+' jobs')+tile('Supplier costs booked',money(S.jobs.reduce((a,j)=>a+spoTotal(j),0)))+'</div>'+
+    '<section class="panel"><h2>Where the work sits</h2><table><thead><tr><th>Stage</th><th class="n">Jobs</th><th class="n">Value</th></tr></thead><tbody>'+
+    groups.map(g=>'<tr><td>'+g[0]+(g[0].indexOf('invoice')>0?' <span class="pill">Invoice</span>':'')+'</td><td class="n">'+cnt(g[1])+'</td><td class="n">'+money(sum(g[1]))+'</td></tr>').join('')+'</tbody></table></section>'+
+    '<section class="panel"><h2>Value by client</h2>'+(byClient.length?byClient.map(x=>'<div class="barrow"><span>'+esc(x.c)+'</span><div class="bartrack"><div class="barfill" style="width:'+Math.round(x.v/mx*100)+'%"></div></div><b>'+money(x.v)+'</b></div>').join(''):'<p class="meta" style="margin:0">Nothing approved yet.</p>')+'</section>'+
+    '<section class="panel"><h2>Planned against actual hours</h2><p class="help">Jobs in review, delivered or invoiced.</p><table><thead><tr><th>Person</th><th class="n">Planned</th><th class="n">Actual</th><th class="n">Variance</th></tr></thead><tbody>'+
+    (ppl.length?ppl.map(x=>'<tr><td>'+esc(x.n)+'</td><td class="n">'+hrs(x.pl)+' h</td><td class="n">'+hrs(x.ac)+' h</td><td class="n">'+(x.ac?varPill(x.pl,x.ac):'<span class="meta">Nothing logged</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="meta">No assignments yet.</td></tr>')+'</tbody></table></section>';
+}
+const tileMatch={all:()=>true,acc:j=>j.state==='accounts'||j.state==='approvedEst',po:j=>j.state==='po',xb:j=>j.state==='xb',assign:j=>j.state==='ready',deliv:j=>IN_DELIVERY.includes(j.state),inv:j=>j.state==='delivered',block:isBlocker};
+function strip(){
+  const T=[['all','All jobs'],['acc','With Accounts'],['po','Waiting for PO'],['xb','Briefs to write'],['assign','To assign'],['deliv','In delivery'],['inv','Ready to invoice'],['block','Blockers']];
+  return '<div class="strip">'+T.map(t=>'<button class="tile" data-a="tile" data-k="'+t[0]+'" aria-pressed="'+(S.f.tile===t[0])+'"><span class="meta">'+t[1]+'</span><b>'+S.jobs.filter(tileMatch[t[0]]).length+'</b></button>').join('')+'</div>'+
+    '<div class="filters"><label class="lab" for="fc">Client</label><select id="fc" data-f="fclient"><option value="">All clients</option>'+CLIENTS.map(c=>'<option'+(S.f.client===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
+}
+function overviewHtml(){
+  return head('Delivery overview','Press a tile to filter the list.','<button id="primary" class="btn primary" data-a="newJob">Start a job</button>')+overdueBanner()+strip()+
+    listHtml(j=>tileMatch[S.f.tile](j)&&(!S.f.client||j.client===S.f.client),'No jobs match. Press All jobs to clear the filter.');
+}
+function accountsHtml(){
+  const v=S.jobs.filter(varOpen);
+  return head('Accounts','Estimates waiting for approval, PO variances, and approved estimates ready to send.','<button id="primary" class="btn primary" data-a="nav" data-v="overview">Open overview</button>')+overdueBanner()+
+    listHtml(j=>j.state==='accounts'||j.state==='approvedEst'||j.state==='delivered','Nothing is waiting with Accounts. Submit an estimate as Client Service first.')+
+    (v.length?'<section class="panel"><h2>PO variances to approve</h2><ul class="rows">'+v.map(j=>'<li><span class="dot"></span><div><b>'+j.id+' · '+esc(j.client)+'</b><div class="meta">PO '+esc(j.po.number)+' · '+money(j.po.value)+' against CE '+money(j.total)+' · '+j.po.variance.pct+'% '+j.po.variance.dir+' · '+esc(j.po.variance.reason)+'</div></div><div></div><div class="acts"><button class="btn small" data-a="approveVar" data-job="'+j.id+'">Approve variance</button></div></li>').join('')+'</ul></section>':'');
+}
+
+
+
+const cents2=n=>{const v=Math.round(n*100)/100,p=v.toFixed(2).split('.');return 'R'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+p[1];};
+function invDocHtml(j){
+  const base=j.total-j.fee,vat=Math.round(j.total*0.15),incl=j.total+vat;
+  const rows=j.lines.map(l=>{const h=l.j+l.s,a=linePrice(l);return '<tr><td>'+esc(l.name)+'</td><td class="n">'+hrs(h)+'</td><td class="n">'+(h?cents2(a/h):'')+'</td><td class="n">'+cents2(a)+'</td></tr>';}).join('');
+  const po=j.po&&j.po.number?j.po.number:'Awaiting';
+  const f=(k,v)=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>';
+  const proj=j.project||(j.brief||'').split(/[.\n]/)[0].slice(0,60)||'Project';
+  const sp=j.spo||[];
+  return head('Invoice request',j.id+' · what Accounts needs to raise the invoice.','<button id="primary" class="btn primary" data-a="print">Print or save as PDF</button>').replace('class="head"','class="head noprint"')+
+    '<article class="panel doc"><div class="top"><div><div class="wm">FORGE</div><div class="meta">Ready to invoice</div></div><h2 style="margin:0">INVOICE REQUEST</h2></div>'+
+    '<div class="fields"><dl class="kv">'+f('Client company',j.client)+f('Project',proj)+f('Job',j.id)+f('VAT no.','—')+f('Address','—')+'</dl>'+
+    '<dl class="kv">'+f('Estimate no.',ceNo(j)+' · V'+j.version)+f('PO no.',po)+f('PO value',j.po&&j.po.value?money(j.po.value):'—')+f('Delivered',j.deliveredAt||'—')+f('Payment terms','30 Days')+f('Prepared by','Asha Mistri')+'</dl></div>'+
+    '<h3>TO INVOICE</h3><table><thead><tr><th>Deliverable</th><th class="n">Hours</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'+rows+
+    (j.fee?'<tr><td colspan="3">Account management ('+j.amPct+'%)</td><td class="n">'+cents2(j.fee)+'</td></tr>':'')+
+    '<tr><td colspan="3" class="n">Subtotal (Excl. VAT)</td><td class="n">'+cents2(j.total)+'</td></tr><tr><td colspan="3" class="n">VAT (15%)</td><td class="n">'+cents2(vat)+'</td></tr>'+
+    '<tr><td colspan="3" class="n"><b>TOTAL (Incl. VAT)</b></td><td class="n"><b>'+cents2(incl)+'</b></td></tr></tbody></table>'+
+    (sp.length?'<h3>INTERNAL: SUPPLIER COSTS BOOKED AGAINST THIS PO</h3><table><thead><tr><th>Request</th><th>Supplier</th><th class="n">Amount</th></tr></thead><tbody>'+sp.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.supplier)+'</td><td class="n">'+cents2(x.amount)+'</td></tr>').join('')+'<tr><td colspan="2" class="n"><b>Total supplier costs</b></td><td class="n"><b>'+cents2(spoTotal(j))+'</b></td></tr></tbody></table>':'')+
+    '<h3>ACCOUNTS</h3><p>Invoice no.: ______________________________</p><p>Date invoiced: ___________________________</p><p>Raised by: ________________________________</p>'+
+    '<p class="meta" style="margin-top:20px">Prototype document with synthetic data.</p></article><div class="noprint"><button class="btn" data-a="backDoc">Back</button></div>';
+}
+function ipoDocHtml(j,x){
+  if(!x)return head('Internal PO request','Not found.','')+'<div class="noprint"><button class="btn" data-a="backDoc">Back</button></div>';
+  const f=(k,v)=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>';
+  const clientPo=j.po&&j.po.number?j.po.number:'Awaiting';
+  return head('Internal PO request',x.id+' · booked as cost against the client PO.','<button id="primary" class="btn primary" data-a="print">Print or save as PDF</button>').replace('class="head"','class="head noprint"')+
+    '<article class="panel doc"><div class="top"><div><div class="wm">FORGE</div><div class="meta">Internal use only</div></div><h2 style="margin:0">INTERNAL PO REQUEST</h2></div>'+
+    '<div class="fields"><dl class="kv">'+f('Request no.',x.id)+f('Date requested',x.at)+f('Requested by','Asha Mistri')+f('Status',x.status)+'</dl>'+
+    '<dl class="kv">'+f('Supplier',x.supplier)+f('Type',x.type)+f('Amount (Excl. VAT)',cents2(x.amount))+f('Deliverable',x.line||'Whole job')+'</dl></div>'+
+    '<h3>WORK REQUIRED</h3><p>'+esc(x.desc)+'</p>'+
+    '<h3>BOOKED AGAINST</h3><dl class="kv">'+f('Client',j.client)+f('Job',j.id)+f('Client PO no.',clientPo)+f('Client PO value',j.po&&j.po.value?money(j.po.value):money(j.total)+' (CE total)')+'</dl>'+
+    '<h3>APPROVAL</h3><p>Approved by: ______________________________</p><p>Date: _______________________________</p>'+
+    '<p class="meta" style="margin-top:20px">Prototype document with synthetic data.</p></article><div class="noprint"><button class="btn" data-a="backDoc">Back</button></div>';
+}
+function spoReady(){const f=S.spf;return !!(f.supplier.trim()&&f.type&&f.desc.trim()&&num(f.amount)>0);}
+function spoHtml(){
+  const j=cj(),sp=j.spo||[],m=jobMargin(j),m0=margin(j);
+  const open=['xb','ready','assigned','review','delivered'].includes(j.state);
+  const form=open?'<section class="panel"><h2>New supplier PO request</h2><p class="help">For a freelancer or supplier you need on this job. The cost is booked against the client PO.</p>'+
+    '<div class="fields"><div><label class="lab" for="sps">Freelancer or supplier</label><input id="sps" data-f="sps" type="text" autocomplete="off" value="'+esc(S.spf.supplier)+'"></div>'+
+    '<div><label class="lab" for="spt">Type</label><select id="spt" data-f="spt"><option value="">Pick one</option><option'+(S.spf.type==='Freelancer'?' selected':'')+'>Freelancer</option><option'+(S.spf.type==='Supplier'?' selected':'')+'>Supplier</option></select></div></div>'+
+    '<label class="lab" for="spd" style="margin-top:12px">What do they need to do?</label><textarea id="spd" data-f="spd" style="min-height:70px">'+esc(S.spf.desc)+'</textarea>'+
+    '<div class="fields" style="margin-top:12px"><div><label class="lab" for="spa">Amount (R, excluding VAT)</label><input id="spa" data-f="spa" type="number" min="0" step="1" value="'+esc(S.spf.amount)+'"></div>'+
+    '<div><label class="lab" for="spl">For which deliverable</label><select id="spl" data-f="spl"><option value="">Whole job</option>'+j.lines.map(l=>'<option'+(S.spf.line===l.name?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></div></div></section>':
+    '<section class="panel"><p style="margin:0">Supplier POs can be requested once the client PO is logged.</p></section>';
+  const list=sp.length?'<section class="panel"><h2>Requests on this job</h2><table><thead><tr><th>Request</th><th>Supplier</th><th>For</th><th class="n">Amount</th><th>Status</th><th></th></tr></thead><tbody>'+
+    sp.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.supplier)+'<div class="meta">'+esc(x.type)+'</div></td><td>'+esc(x.line||'Whole job')+'</td><td class="n">'+money(x.amount)+'</td><td>'+esc(x.status)+'</td><td class="n"><button class="btn small" data-a="viewDoc" data-job="'+j.id+'" data-kind="ipo" data-sid="'+x.id+'" data-from="spo">View request</button>'+(x.status==='Requested'?' <button class="btn small" data-a="openSpoLink" data-job="'+j.id+'" data-sid="'+x.id+'">Approval link</button>':'')+'</td></tr>').join('')+'</tbody></table></section>':'';
+  const ctx='<aside class="panel ctx"><h2>Booked against the client PO</h2><div class="tot"><span>Client PO value</span><b>'+money(j.po&&j.po.value?j.po.value:j.total)+'</b></div>'+
+    '<div class="tot small"><span>Staff cost</span><span>'+money(m0.cost)+'</span></div><div class="tot small"><span>Supplier costs</span><span>'+money(spoTotal(j))+'</span></div>'+
+    '<div class="am"><div class="tot"><span>Margin after supplier costs</span><b>'+m.pct+'%</b></div><p style="margin:8px 0 0"><span class="pill'+(m.pass?'':' flag')+'">'+(m.pass?'Meets':'Below')+' the '+MIN_MARGIN+'% minimum</span></p></div></aside>';
+  return head('Supplier PO requests',j.id+' · '+esc(j.client)+' · costs booked against the client PO',open?'<button id="primary" class="btn primary" data-a="spoAdd" disabled>Request supplier PO</button>':'<button id="primary" class="btn primary" data-a="nav" data-v="overview">Back to overview</button>')+
+    '<div class="split"><div>'+form+list+'</div>'+ctx+'</div>';
+}
+
+/* ---------- approval by link ---------- */
+function spoOf(){return (cj().spo||[]).find(x=>x.id===S.magic.sid);}
+function linkHtml(){
+  const j=cj(),k=S.magic.kind,sx=k==='spo'?spoOf():null,used=k==='var'?(j.vlink&&j.vlink.used):k==='spo'?(sx&&sx.status!=='Requested'):(j.link&&j.link.used);
+  const subj=k==='var'?'PO variance approval: '+j.id+' · '+j.client:k==='spo'?'Supplier PO approval: '+(sx?sx.id+' · '+sx.supplier:''):'Cost estimate approval: '+j.id+' · '+j.client+' · '+money(j.total);
+  return head('Approval link','What Accounts receives. No login, no new system.','<button id="primary" class="btn primary" data-a="openMagic"'+(used?' disabled':'')+'>Open the link as Accounts (demo)</button>')+
+    '<section class="panel email"><dl class="kv"><dt>To</dt><dd>Accounts</dd><dt>Subject</dt><dd>'+esc(subj)+'</dd></dl><hr>'+
+    '<p>Hi Accounts,</p><p>'+(k==='spo'?'A supplier PO needs approval. The cost is booked against the client PO.':k==='var'?'A PO came in at a different value to the approved estimate. Please review and approve it.':'A cost estimate needs your approval. You can view it, approve it or return it with a reason.')+'</p>'+
+    '<p><span class="pill">Link</span> forge.example/approve/'+esc(j.id.toLowerCase())+'-'+(k==='var'?'v':k==='spo'?'spo':'ce')+'</p>'+
+    '<p class="meta">The link works once, expires in 2 days, and opens only this one job. Who approved and when is recorded.</p></section>'+
+    (used?'<p class="meta">This link has already been used.</p>':'')+
+    '<div><button class="btn" data-a="nav" data-v="overview">Back to overview</button></div>';
+}
+function magicHtml(){
+  const j=cj(),k=S.magic.kind;
+  const demo='<div class="flagbanner"><span class="pill">Demo</span><span>This is what Accounts sees after pressing the link. No login.</span><button class="btn small" data-a="mBack" style="margin-left:auto">Back to the app</button></div>';
+  if(S.magic.done||(k==='ce'&&j.link&&j.link.used)||(k==='var'&&j.vlink&&j.vlink.used)||(k==='spo'&&spoOf()&&spoOf().status!=='Requested')){
+    return demo+'<section class="panel"><h1 style="margin:0 0 8px">'+(S.magic.done?'Thank you. Recorded.':'This link has already been used.')+'</h1><p style="margin:0">'+(S.magic.done?esc(S.magic.done)+' You can close this page.':'Ask Client Service to send a new one.')+'</p></section>';
+  }
+  if(k==='spo'){
+    const x=spoOf(),m=jobMargin(j);
+    return demo+head('Supplier PO approval',x.id+' · '+esc(j.client),'<button id="primary" class="btn primary" data-a="mSpoApprove">Approve supplier PO</button>')+
+      '<section class="panel"><dl class="kv"><dt>Supplier</dt><dd>'+esc(x.supplier)+' ('+esc(x.type)+')</dd><dt>Amount</dt><dd>'+money(x.amount)+' excl. VAT</dd><dt>For</dt><dd>'+esc(x.line||'Whole job')+'</dd><dt>Work</dt><dd>'+esc(x.desc)+'</dd><dt>Client PO</dt><dd>'+esc(j.po&&j.po.number?j.po.number:'Awaiting')+' · '+money(j.po&&j.po.value?j.po.value:j.total)+'</dd><dt>Margin on the job</dt><dd>'+m.pct+'% after supplier costs. '+(m.pass?'Meets':'Below')+' the '+MIN_MARGIN+'% minimum.</dd></dl></section>';
+  }
+  if(k==='var'){
+    const v=j.po.variance;
+    return demo+head('PO variance approval',j.id+' · '+esc(j.client),'<button id="primary" class="btn primary" data-a="mVarApprove">Approve variance</button>')+
+      '<section class="panel"><dl class="kv"><dt>PO number</dt><dd>'+esc(j.po.number)+'</dd><dt>PO value</dt><dd>'+money(j.po.value)+'</dd><dt>Approved estimate</dt><dd>'+money(j.total)+'</dd><dt>Difference</dt><dd>'+v.pct+'% '+v.dir+'</dd><dt>Reason</dt><dd>'+esc(v.reason)+'</dd><dt>Note</dt><dd>'+esc(v.note)+'</dd></dl><p class="meta" style="margin:12px 0 0">Work has not been blocked. The team proceeds at its own risk until you approve.</p></section>';
+  }
+  const t=totalsFor(j.lines,j.am),m=margin(j);
+  let left='<section class="panel"><h2>Lines</h2>'+jobLinesHtml(j)+'<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-a="toggleReturn">'+(S.showReturn?'Cancel return':'Return')+'</button><button class="btn" data-a="viewDoc" data-job="'+j.id+'" data-from="magic">View CE document</button></div></section>'+
+    '<section class="panel"><h2>Brief</h2><p style="white-space:pre-wrap;margin:0">'+esc(j.brief)+'</p></section>';
+  if(S.showReturn)left+='<section class="panel"><h2>Return this CE</h2><label class="lab" for="rre">Reason</label><select id="rre" data-f="rre"><option value="">Pick a reason</option>'+REASONS.map(r=>'<option'+(S.rf.reason===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'+
+    '<label class="lab" for="rnote" style="margin-top:12px">Note'+(S.rf.reason==='Other'?' (required)':'')+'</label><textarea id="rnote" data-f="rnote" style="min-height:80px">'+esc(S.rf.note)+'</textarea>'+
+    '<div style="margin-top:12px"><button id="retbtn" class="btn" data-a="mReturn" disabled>Return CE</button></div></section>';
+  const ctx='<aside class="panel ctx"><h2>Estimate</h2><div id="totals">'+totalsHtml(t,j.am)+'</div>'+
+    '<div class="am"><p class="lab">Margin check</p><div class="tot small"><span>Cost to company</span><span>'+money(m.cost)+'</span></div><div class="tot"><span>Margin</span><b>'+m.pct+'%</b></div>'+
+    '<p style="margin:8px 0 0"><span class="pill'+(m.pass?'':' flag')+'">'+(m.pass?'Meets':'Below')+' the '+MIN_MARGIN+'% minimum</span></p></div></aside>';
+  return demo+head('Approve cost estimate',j.id+' · '+esc(j.client)+' · v'+j.version,'<button id="primary" class="btn primary" data-a="mApprove"'+(m.pass?'':' disabled')+'>Approve CE</button>')+
+    (m.pass?'':'<p class="hint" style="display:block">Margin is below the '+MIN_MARGIN+'% minimum, so Approve is blocked. Return it with a reason.</p>')+
+    '<div class="split"><div>'+left+'</div>'+ctx+'</div>';
+}
+
+/* ---------- render ---------- */
+function ready(){
+  if(S.screen==='home')return !!S.client&&!!S.path;
+  if(S.screen==='brief'||S.screen==='ce')return S.lines.length>0&&S.working.trim().length>0;
+  if(S.screen==='po'){const j=cj();return !!j&&poReadyNow(j);}
+  if(S.screen==='xbrief'){const j=cj();return !!j&&xbMissing(j).length===0;}
+  return true;
+}
+function hintText(){
+  const cs=S.role==='cs';
+  if(S.screen==='home'){return !cs?'':!S.client?'Pick a client to continue.':!S.path?'Pick how the work comes in to continue.':'';}
+  if(S.screen==='brief'||S.screen==='ce'){
+    if(!cs)return '';
+    if(!S.lines.length)return 'Add at least one deliverable to continue.';
+    if(!S.working.trim())return 'Fill in the brief to continue.';
+  }
+  if(S.screen==='review'){const j=cj();if(j&&j.state==='accounts'&&!margin(j).pass)return 'Margin is below the '+MIN_MARGIN+'% minimum, so Approve is blocked.';}
+  if(S.screen==='po'&&cs){const j=cj();if(j&&!poReadyNow(j))return 'Enter the PO number and a value equal to the approved CE total.';}
+  if(S.screen==='assign'&&cs){const j=cj();if(j&&j.state==='ready'){const m=asMissing(j);if(m.length)return m[0];}
+    if(j&&IN_DELIVERY.includes(j.state)){if(!reChanges(j).length)return 'Change a person above to reassign.';if(!S.reReason.trim())return 'Add a reason for the change.';}}
+  if(S.screen==='xbrief'&&cs){const j=cj();if(j&&j.state!=='ready'){const m=xbMissing(j);if(m.length)return 'Still needed: '+m.join(', ')+'.';}}
+  return '';
+}
+function syncBottom(){const p=$('#primary'),b=$('#primary2');if(p&&b){b.disabled=p.disabled;b.textContent=p.textContent;}}
+function refreshGate(){
+  const b=$('#primary'),h=$('#hint');
+  const gated=['home','brief','ce','po','xbrief'].includes(S.screen)&&S.role==='cs';
+  const j0=cj();
+  if(b&&b.dataset.a==='assignDone')b.disabled=!(j0&&asMissing(j0).length===0);
+  else if(b&&b.dataset.a==='saveRe')b.disabled=!(j0&&reChanges(j0).length&&S.reReason.trim());
+  else if(b&&gated&&b.dataset.a!=='nav')b.disabled=!ready();
+  if(b&&b.dataset.a==='spoAdd')b.disabled=!spoReady();
+  if(b&&b.dataset.a==='xbDone'&&j0)b.textContent=j0.xb.waiting.trim()?'Mark ready, waiting for items':'Mark brief complete';
+  const vs=$('#varsec');if(vs&&S.screen==='po')vs.hidden=!(j0&&poVar(j0));
+  const cb=$('#cbtn');if(cb)cb.disabled=!(S.cn.type&&(S.cn.type!=='Other'||S.cn.note.trim()));
+  const sb=$('#sbbtn');if(sb)sb.disabled=!(S.rv.reason&&(S.rv.reason!=='Other'||S.rv.note.trim()));
+  if(h)h.textContent=hintText();
+  const ov=$('#ovbtn');if(ov)ov.disabled=!overrideReady();
+  const rb=$('#retbtn');if(rb)rb.disabled=!(S.rf.reason&&(S.rf.reason!=='Other'||S.rf.note.trim()));
+  const pc=$('#pocheck');if(pc&&S.screen==='po'){const j=cj();if(j)pc.textContent=poCheckText(j);}
+  syncBottom();
+}
+function refreshTotals(){const t=$('#totals');if(t)t.innerHTML=totalsHtml(totals(),S.am);const g=$('#mgwrap');if(g)g.innerHTML=mgHtml();}
+function refreshLines(){const l=$('#lines');if(l)l.innerHTML=linesHtml(S.role!=='cs');refreshTotals();refreshGate();}
+function refreshResults(){const r=$('#results');if(!r)return;const y=r.scrollTop;r.innerHTML=resultsHtml();r.scrollTop=y;}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400);}
+function autosize(el){el.style.height='auto';el.style.height=Math.max(el.scrollHeight,48)+'px';}
+
+function renderRail(){
+  const cur=S.screen==='accounts'||S.screen==='review'?'accounts':(S.screen==='assignq'||S.screen==='assign')?'assignq':(S.screen==='tasks'||S.screen==='task')?'tasks':S.screen==='board'?'board':(S.screen==='home'||S.screen==='brief'||S.screen==='ce'||S.screen==='done')?'home':'overview';
+  $('#rail').innerHTML=RAIL.map(r=>r.v
+    ?'<button class="nav" data-a="nav" data-v="'+r.v+'" aria-label="'+r.label+'" title="'+r.label+'"'+(r.v===cur?' aria-current="page"':'')+'>'+icon(r.i)+'</button>'
+    :'<button class="nav" data-a="soon" data-msg="'+r.soon+'" aria-label="'+r.label+'" title="'+r.soon+'" aria-disabled="true">'+icon(r.i)+'</button>').join('');
+}
+function render(top){
+  renderRail();$('#rail').hidden=S.screen==='magic';
+  const need=({home:'cs',brief:'cs',review:'acc',assignq:'cs',assign:'cs',tasks:'cs',task:'cs',spo:'cs'})[S.screen];
+  let h;
+  if(need&&S.role!==need)h=gateHtml(need);
+  else if(S.screen==='home')h=homeHtml();
+  else if(S.screen==='brief')h=briefHtml();
+  else if(S.screen==='ce')h=ceHtml(S.role!=='cs');
+  else if(S.screen==='done')h=doneHtml();
+  else if(S.screen==='doc')h=docHtml(S.docJob);
+  else if(S.screen==='accounts')h=accountsHtml();
+  else if(S.screen==='review')h=reviewHtml();
+  else if(S.screen==='po')h=poHtml();
+  else if(S.screen==='xbrief')h=xbHtml();
+  else if(S.screen==='ready')h=readyHtml();
+  else if(S.screen==='assignq')h=assignqHtml();
+  else if(S.screen==='tasks')h=tasksHtml();
+  else if(S.screen==='task')h=taskHtml();
+  else if(S.screen==='delrev')h=delrevHtml();
+  else if(S.screen==='board')h=boardHtml();
+  else if(S.screen==='spo')h=spoHtml();
+  else if(S.screen==='link')h=linkHtml();
+  else if(S.screen==='magic')h=magicHtml();
+  else if(S.screen==='assign')h=assignHtml();
+  else h=overviewHtml();
+  $('#page').innerHTML=h+historyHtml();
+  const p0=$('#primary');
+  if(p0&&S.screen!=='magic'||(p0&&S.screen==='magic')){
+    const b=document.createElement('div');b.className='bottomact noprint';
+    const c=p0.cloneNode(true);c.id='primary2';b.appendChild(c);
+    const hist=$('details.history');hist.parentNode.insertBefore(b,hist);
+  }
+  document.querySelectorAll('.writing textarea').forEach(autosize);
+  refreshGate();
+  if(top)window.scrollTo(0,0);
+}
+function go(v){S.screen=v;render(true);}
+
+/* ---------- actions ---------- */
+function addLine(l){l.id=S.nextId++;S.lines.push(l);refreshLines();refreshResults();}
+function resetDraft(){S.poRef='';S.project='';
+  Object.assign(S,{client:null,path:null,original:'',working:'',dirty:false,lines:[],am:{on:false,pct:10},q:'',cat:'all',cq:'',started:false,editJob:null});
+}
+function submit(){
+  if(!ready()){refreshGate();return;}
+  const t=totals();
+  const lines=S.lines.map(l=>({name:l.name,cat:l.cat,j:l.j,s:l.s}));
+  let j;
+  if(S.editJob){
+    j=jobById(S.editJob);j.version++;
+    Object.assign(j,{original:S.original,brief:S.working,lines,am:{on:S.am.on,pct:S.am.pct},fee:t.fee,amPct:S.am.pct,total:t.total,state:'accounts',ret:null,at:stamp(),date:today(),sentAt:Date.now(),project:S.project});
+  }else{
+    j={id:'JOB-'+(++S.jobNo),client:S.client,path:S.path,original:S.original,brief:S.working,lines,am:{on:S.am.on,pct:S.am.pct},fee:t.fee,amPct:S.am.pct,total:t.total,
+      version:1,project:S.project,at:stamp(),date:today(),sentAt:Date.now(),state:'accounts',ret:null,po:null,sent:null,
+      xb:mkXb()};
+    S.jobs.push(j);
+  }
+  S.last=j;resetDraft();
+  j.link={sent:stamp(),used:false};
+  note('CE v'+j.version+' submitted to Accounts for '+j.id+', total '+money(j.total)+'. Approval link sent');
+  S.screen='done';render(true);
+}
+function open(screen,id){S.cur=id;S.showReturn=false;S.rf={reason:'',note:''};S.pf={number:'',value:'',ore:'',onote:'',vreason:'',vnote:''};S.cn={type:'',note:''};S.rv={reason:'',note:''};S.msg='';S.hl={date:'',hours:''};S.hlErr='';S.reReason='';go(screen);}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');
+  if(!el||el.disabled)return;
+  const a=el.dataset.a,id=el.dataset.job;
+  switch(a){
+    case 'nav':go(el.dataset.v);break;
+    case 'soon':toast(el.dataset.msg);break;
+    case 'noop':break;
+    case 'pickClient':S.client=CLIENTS[+el.dataset.c];$('#clist').innerHTML=clientListHtml();refreshGate();break;
+    case 'pickPath':
+      S.path=el.dataset.p;
+      document.querySelectorAll('.choice').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.p===S.path)));
+      refreshGate();break;
+    case 'start':
+      if(!ready())return;
+      if(!S.started){S.started=true;note('Job started for '+S.client+' ('+PATHS[S.path].toLowerCase()+')');}
+      go('brief');break;
+    case 'sample':S.original=SAMPLE;S.working=SAMPLE;$('#work').value=SAMPLE;refreshGate();break;
+    case 'resetWork':S.working=S.original;S.dirty=false;$('#work').value=S.working;refreshGate();break;
+    case 'add':{const r=ROWS[+el.dataset.i];addLine({name:r[1],cat:CATEGORIES[r[0]],j:r[2],s:r[3],src:+el.dataset.i});break;}
+    case 'addCustom':{
+      const name=$('#cn').value.trim(),j=num($('#cj').value),s=num($('#cs').value),err=$('#cerr');
+      if(!name){err.textContent='Add a description for the custom line.';$('#cn').focus();break;}
+      if(!j&&!s){err.textContent='Add junior hours, senior hours, or both.';break;}
+      err.textContent='';addLine({name,cat:'Custom line',j,s,custom:true});
+      $('#cn').value='';$('#cj').value='';$('#cs').value='';$('#cn').focus();break;}
+    case 'rm':S.lines=S.lines.filter(l=>l.id!==+el.dataset.id);refreshLines();refreshResults();break;
+    case 'toCE':if(!ready())return;note('Brief saved with '+S.lines.length+' lines');go('ce');break;
+    case 'backBrief':go('brief');break;
+    case 'submit':submit();break;
+    case 'again':resetDraft();go('home');break;
+    case 'newJob':resetDraft();go('home');break;
+    case 'asRole':S.role=el.dataset.r;$('#role').value=S.role;render(true);break;
+    case 'viewCE':go('ce');break;
+    case 'viewDoc':S.docKind=el.dataset.kind||'ce';S.docSid=el.dataset.sid||null;S.docJob=jobById(id);S.docFrom=el.dataset.from||S.screen;go('doc');break;
+    case 'backDoc':go(S.docFrom||'overview');break;
+    case 'print':try{window.print();}catch(err){toast('Printing is not available here. Open the file in a browser.');}break;
+    /* part B */
+    case 'review':open('review',id);break;
+    case 'openPO':open('po',id);break;
+    case 'openXB':open('xbrief',id);break;
+    case 'openAS':open('assign',id);break;
+    case 'asRoleGo':S.role=el.dataset.r;$('#role').value=S.role;open('assign',id);break;
+    case 'revise':{
+      const j=jobById(id);
+      Object.assign(S,{project:j.project||'',client:j.client,path:j.path,original:j.original||j.brief,working:j.brief,dirty:true,am:{on:j.am.on,pct:j.am.pct},editJob:j.id,started:true,lines:[],q:'',cat:'all'});
+      j.lines.forEach(l=>{S.lines.push({id:S.nextId++,name:l.name,cat:l.cat,j:l.j,s:l.s,custom:l.cat==='Custom line'});});
+      note('Revising CE for '+j.id);go('brief');break;}
+    case 'approve':{
+      const j=cj();if(!j||j.state!=='accounts'||!margin(j).pass)return;
+      j.state=j.path==='execute'?'po':'approvedEst';
+      note('CE v'+j.version+' approved by Accounts for '+j.id);toast('CE approved');
+      if(j.path==='execute')go('accounts');else render(true);break;}
+    case 'toggleReturn':S.showReturn=!S.showReturn;S.rf={reason:'',note:''};render();break;
+    case 'doReturn':{
+      const j=cj();if(!S.rf.reason||(S.rf.reason==='Other'&&!S.rf.note.trim()))return;
+      j.state='returned';j.ret={reason:S.rf.reason,note:S.rf.note.trim()};S.showReturn=false;
+      note('CE returned by Accounts for '+j.id+': '+j.ret.reason);toast('CE returned');go('accounts');break;}
+    case 'markSent':{
+      const j=cj();j.state='sentEst';j.sent={by:'Accounts',at:stamp()};
+      note('Estimate '+j.id+' marked as sent to the client by Accounts');toast('Marked as sent');render(true);break;}
+    case 'logPO':{
+      const j=cj();if(!poReadyNow(j))return;
+      const was=j.state==='po',pv=poVar(j);
+      const variance=pv?{pct:pv.pct,dir:pv.dir,escalated:pv.escalated,reason:S.pf.vreason,note:S.pf.vnote.trim()}:null;
+      if(was){j.po={number:S.pf.number.trim(),value:num(S.pf.value),at:stamp(),override:null,variance};j.state='xb';}
+      else{j.po.number=S.pf.number.trim();j.po.value=num(S.pf.value);j.po.cleared=stamp();j.po.variance=variance;}
+      note('PO '+j.po.number+' logged for '+j.id+(was?'':', flag cleared')+(variance?'. Variance '+variance.pct+'% '+variance.dir+' the CE: '+variance.reason+(variance.escalated?'. Escalated to Accounts':''):''));
+      toast(was?'PO logged':'PO number logged. Flag cleared.');
+      if(was)go('xbrief');else go('overview');break;}
+    case 'override':{
+      const j=cj();if(!overrideReady())return;
+      j.po={number:null,value:null,at:stamp(),override:{reason:S.pf.ore,note:S.pf.onote.trim(),at:stamp()}};j.state='xb';
+      note('Delivery coordinator proceeded without a PO number for '+j.id+': '+S.pf.ore);
+      toast('Proceeding without a PO number. Job is flagged.');go('xbrief');break;}
+    case 'assignDone':{
+      const j=cj();if(asMissing(j).length)return;
+      const ob=overbooked(loadMap(j));
+      j.state='assigned';j.orig={};j.lines.forEach((l,i)=>{j.orig[i]=allocs(j,i).map(a=>a.person);});
+      note('People assigned for '+j.id+(ob.length?' with an over-booking flag':''));toast(ob.length?'Assigned. Plan is over-booked.':'Assigned');go('assign');break;}
+    case 'saveRe':{
+      const j=cj(),ch=reChanges(j);if(!ch.length||!S.reReason.trim())return;
+      ch.forEach(c=>note('Reassigned '+c.line+' on '+j.id+' from '+c.from+' to '+c.to+': '+S.reReason.trim()));
+      j.orig={};j.lines.forEach((l,i)=>{j.orig[i]=allocs(j,i).map(a=>a.person);});S.reReason='';toast('Reassignment saved');render();break;}
+    case 'aadd':{const j=cj(),i=+el.dataset.i;const rem=Math.max(0,lineHrs(j.lines[i])-sumAlloc(j,i));
+      j.alloc[i].push({person:'',label:'',hours:rem,start:iso(new Date()),due:j.xb.due[i],suggested:false,free:0});render();break;}
+    case 'arm':{const j=cj();j.alloc[+el.dataset.i].splice(+el.dataset.k,1);render();break;}
+    case 'xchip':{
+      const j=cj(),x=j.xb,k=el.dataset.k,v=el.dataset.v,a=x[k],ix=a.indexOf(v);
+      if(ix>=0)a.splice(ix,1);else a.push(v);
+      if(k==='chan'){
+        if(ix>=0)x.sizes=x.sizes.filter(s=>s.indexOf(v+': ')!==0);
+        else CHANS[v].slice(0,2).forEach(s=>{const z=v+': '+s;if(!x.sizes.includes(z))x.sizes.push(z);});
+        render();}
+      else{el.setAttribute('aria-pressed',String(ix<0));refreshGate();}
+      break;}
+    case 'xbDone':{
+      const j=cj();if(xbMissing(j).length)return;
+      j.state='ready';note('Execution brief '+(j.xb.waiting.trim()?'marked ready, waiting for: '+j.xb.waiting.trim():'completed')+' for '+j.id+'. Ready for Assign');toast('Execution brief complete');go('ready');break;}
+    case 'toXB':{
+      if(!ready())return;
+      const t0=totals(),lines=S.lines.map(l=>({name:l.name,cat:l.cat,j:l.j,s:l.s}));
+      const num0=S.poRef.trim();
+      const j={id:'JOB-'+(++S.jobNo),client:S.client,path:'execute',direct:true,original:S.original,brief:S.working,lines,am:{on:S.am.on,pct:S.am.pct},fee:t0.fee,amPct:S.am.pct,total:t0.total,
+        version:1,at:stamp(),date:today(),sentAt:Date.now(),state:'xb',ret:null,sent:null,xb:mkXb(),
+        po:num0?{number:num0,value:null,at:stamp(),override:null,variance:null}:{number:null,value:null,at:stamp(),override:{reason:'Started directly, PO number to follow',note:'',at:stamp()},variance:null}};
+      S.jobs.push(j);note('Job '+j.id+' started directly for '+j.client+(num0?' with PO '+num0:' without a PO number'));
+      resetDraft();open('xbrief',j.id);break;}
+    case 'markSentRow':{const j=jobById(id);j.state='sentEst';j.sent={by:'Client Service',at:stamp()};note('Estimate '+j.id+' marked as sent to the client');toast('Marked as sent');render();break;}
+    case 'acceptEst':{const j=jobById(id);j.path='execute';j.state='po';note('Client accepted estimate '+j.id+'. Waiting for PO');toast('Now waiting for the PO');open('po',id);break;}
+    case 'openLink':S.magic={id,kind:'ce',done:null};S.cur=id;go('link');break;
+    case 'openVarLink':S.magic={id,kind:'var',done:null};S.cur=id;go('link');break;
+    case 'openSpoLink':S.magic={id,kind:'spo',sid:el.dataset.sid,done:null};S.cur=id;go('link');break;
+    case 'openSpo':open('spo',id);S.spf={supplier:'',type:'',desc:'',amount:'',line:''};render(true);break;
+    case 'spoAdd':{
+      const j=cj();if(!spoReady())return;
+      j.spo=j.spo||[];const f=S.spf;
+      const x={id:'IPO-'+String(j.id).replace(/\D/g,'')+'-'+(j.spo.length+1),supplier:f.supplier.trim(),type:f.type,desc:f.desc.trim(),amount:num(f.amount),line:f.line,at:stamp(),status:'Requested'};
+      j.spo.push(x);S.spf={supplier:'',type:'',desc:'',amount:'',line:''};
+      note('Supplier PO '+x.id+' requested for '+j.id+': '+x.supplier+', '+money(x.amount));toast('Supplier PO requested');render();break;}
+    case 'mSpoApprove':{
+      const j=cj(),x=spoOf();if(!x||x.status!=='Requested')return;
+      x.status='Approved';x.approvedAt=stamp();note('Supplier PO '+x.id+' approved by Accounts through the approval link');S.magic.done='The supplier PO was approved.';render(true);break;}
+    case 'openMagic':S.showReturn=false;S.rf={reason:'',note:''};S.magic.done=null;go('magic');break;
+    case 'mBack':S.magic=null;go('overview');break;
+    case 'mApprove':{
+      const j=cj();if(!j||j.state!=='accounts'||!margin(j).pass)return;
+      j.state='approvedEst';j.link=Object.assign(j.link||{},{used:true,at:stamp()});
+      note('CE v'+j.version+' approved by Accounts through the approval link for '+j.id);S.magic.done='The estimate was approved.';render(true);break;}
+    case 'mReturn':{
+      const j=cj();if(!S.rf.reason||(S.rf.reason==='Other'&&!S.rf.note.trim()))return;
+      j.state='returned';j.ret={reason:S.rf.reason,note:S.rf.note.trim()};j.link=Object.assign(j.link||{},{used:true,at:stamp()});S.showReturn=false;
+      note('CE returned by Accounts through the approval link for '+j.id+': '+j.ret.reason);S.magic.done='The estimate was returned: '+j.ret.reason+'.';render(true);break;}
+    case 'mVarApprove':{
+      const j=cj();j.po.variance.approved=stamp();j.vlink={used:true,at:stamp()};
+      note('PO variance approved by Accounts through the approval link for '+j.id);S.magic.done='The variance was approved.';render(true);break;}
+    case 'openDR':open('delrev',id);break;
+    case 'openTask':open('task',id);break;
+    case 'raiseConcern':{
+      const j=cj();if(!(S.cn.type&&(S.cn.type!=='Other'||S.cn.note.trim())))return;
+      j.concern={type:S.cn.type,note:S.cn.note.trim(),by:S.me,at:stamp(),resolved:false};
+      note('Concern raised by '+S.me+' on '+j.id+': '+j.concern.type);toast('Concern raised. Client Service can see it.');S.cn={type:'',note:''};render();break;}
+    case 'resolveConcern':{
+      const j=jobById(id);j.concern.resolved=true;note('Concern resolved on '+j.id);toast('Concern resolved');render();break;}
+    case 'sendMsg':{
+      const j=cj();if(!S.msg.trim())return;
+      (j.msgs=j.msgs||[]).push({by:S.me,t:stamp(),m:S.msg.trim()});S.msg='';note('Message sent on '+j.id);render();break;}
+    case 'logHours':{
+      const j=cj(),h=num(S.hl.hours),er=hoursCheck(S.hl.date,h);
+      if(er){S.hlErr=er;const t=$('#hlerr');if(t)t.textContent=er;toast(er);return;}
+      S.hlErr='';j.hours=j.hours||[];j.hours.push({id:'h'+Date.now()+j.hours.length,person:S.me,date:S.hl.date,h});
+      note(S.me+' logged '+hrs(h)+' h on '+j.id+' for '+S.hl.date);S.hl={date:'',hours:''};render();break;}
+    case 'delHours':{
+      const j=cj();j.hours=(j.hours||[]).filter(x=>x.id!==el.dataset.hid);note(S.me+' removed an hours entry on '+j.id);render();break;}
+    case 'holAdd':{
+      const d=S.hd;if(!d){toast('Pick a date');return;}
+      if(S.hol.includes(d)){toast('That date is already a holiday');return;}
+      S.hol.push(d);S.hol.sort();note('Public holiday added: '+d);S.hd='';render();break;}
+    case 'holDel':{
+      S.hol=S.hol.filter(x=>x!==el.dataset.d);note('Public holiday removed: '+el.dataset.d);render();break;}
+    case 'lvAdd':{
+      const v=S.lv;if(!v.person||!v.reason||!v.from){toast('Pick a person, a reason and a start date');return;}
+      const to=v.to||v.from;if(to<v.from){toast('The end date is before the start date');return;}
+      S.leave.push({id:'L'+Date.now(),person:v.person,from:v.from,to,reason:v.reason});
+      note('Capacity adjusted by Client Service: '+v.person+', '+v.reason+', '+v.from+(to!==v.from?' to '+to:''));S.lv={person:'',from:'',to:'',reason:''};render();break;}
+    case 'lvDel':{
+      const l=S.leave[+el.dataset.n];if(l)note('Capacity adjustment removed: '+l.person+', '+l.reason+', '+l.from);S.leave.splice(+el.dataset.n,1);render();break;}
+    case 'reqReview':{
+      const j=cj();j.state='review';j.round=(j.round||0)+1;
+      note('Delivery for review requested on '+j.id+' by '+S.me+', round '+j.round);toast('Review requested');go('tasks');break;}
+    case 'approveDel':{
+      const j=cj();if(j.state!=='review')return;
+      j.state='delivered';j.deliveredAt=stamp();note('Delivery approved for '+j.id+'. Ready to invoice');toast('Delivery approved. Ready to invoice.');go('overview');break;}
+    case 'sendBack':{
+      const j=cj();if(!(S.rv.reason&&(S.rv.reason!=='Other'||S.rv.note.trim())))return;
+      j.state='assigned';j.lastBack={reason:S.rv.reason,note:S.rv.note.trim()};
+      note('Delivery sent back on '+j.id+' after round '+(j.round||1)+': '+S.rv.reason);toast('Sent back');go('overview');break;}
+    case 'markInv':{
+      const j=jobById(id);j.state='invoiced';j.invoice={at:stamp()};note(j.id+' invoiced, '+money(j.total));toast('Marked as invoiced');render();break;}
+    case 'approveVar':{
+      const j=jobById(id);j.po.variance.approved=stamp();note('PO variance approved by Accounts for '+j.id);toast('Variance approved');render();break;}
+    case 'tile':S.f.tile=el.dataset.k;render();break;
+  }
+});
+
+document.addEventListener('input',e=>{
+  const f=e.target.dataset&&e.target.dataset.f;if(!f)return;
+  const v=e.target.value;
+  switch(f){
+    case 'cq':S.cq=v;$('#clist').innerHTML=clientListHtml();break;
+    case 'orig':S.original=v;if(!S.dirty){S.working=v;$('#work').value=v;}refreshGate();break;
+    case 'work':S.working=v;S.original=v;S.dirty=true;refreshGate();break;
+    case 'q':S.q=v;refreshResults();break;
+    case 'lj':case 'ls':{
+      const l=S.lines.find(x=>x.id===+e.target.dataset.id);if(!l)break;
+      l[f==='lj'?'j':'s']=num(v);
+      const c=$('#lp-'+l.id);if(c)c.textContent=money(linePrice(l));
+      refreshTotals();break;}
+    case 'amPct':S.am.pct=Math.min(100,num(v));refreshTotals();break;
+    case 'poref':S.poRef=v;break;
+    case 'sps':S.spf.supplier=v;refreshGate();break;
+    case 'spd':S.spf.desc=v;refreshGate();break;
+    case 'spa':S.spf.amount=v;refreshGate();break;
+    case 'proj':S.project=v;break;
+    case 'pon':S.pf.number=v;refreshGate();break;
+    case 'pov':S.pf.value=v;refreshGate();break;
+    case 'onote':S.pf.onote=v;refreshGate();break;
+    case 'rnote':S.rf.note=v;refreshGate();break;
+    case 'alabel':{const j=cj();j.alloc[+e.target.dataset.i][+e.target.dataset.k].label=v;break;}
+    case 'aover':{const j=cj();j.over[+e.target.dataset.i]=v;refreshGate();break;}
+    case 'rer':S.reReason=v;refreshGate();break;
+    case 'cno':S.cn.note=v;refreshGate();break;
+    case 'msg':S.msg=v;break;
+    case 'hld':S.hl.date=v;break;
+    case 'hlh':S.hl.hours=v;break;
+    case 'hold':S.hd=v;break;
+    case 'lvf':S.lv.from=v;break;
+    case 'lvt':S.lv.to=v;break;
+    case 'vnote':S.pf.vnote=v;refreshGate();break;
+    case 'rvn':S.rv.note=v;refreshGate();break;
+    case 'due':{const j=cj();j.xb.due[+e.target.dataset.i]=v;refreshGate();break;}
+    default:
+      if(f.indexOf('xb_')===0){const j=cj();j.xb[f.slice(3)]=v;autosize(e.target);refreshGate();}
+  }
+});
+document.addEventListener('change',e=>{
+  const f=e.target.dataset&&e.target.dataset.f;if(!f)return;
+  if(f==='cat'){S.cat=e.target.value;refreshResults();}
+  else if(f==='amOn'){S.am.on=e.target.checked;const p=document.querySelector('[data-f=amPct]');if(p)p.disabled=!S.am.on;refreshTotals();}
+  else if(f==='role'){S.role=e.target.value;render(true);}
+  else if(['aperson','ahours','astart','adue'].includes(f)){
+    const j=cj(),a=j.alloc[+e.target.dataset.i][+e.target.dataset.k];
+    if(f==='aperson'){a.person=e.target.value;a.suggested=false;}
+    else if(f==='ahours')a.hours=num(e.target.value);
+    else if(f==='astart')a.start=e.target.value;else a.due=e.target.value;
+    render();}
+  else if(f==='capdays'){S.capDays=+e.target.value;render();}
+  else if(f==='lvp'){S.lv.person=e.target.value;}
+  else if(f==='lvr'){S.lv.reason=e.target.value;}
+  else if(f==='hld'){S.hl.date=e.target.value;}
+  else if(f==='hold'){S.hd=e.target.value;}
+  else if(f==='lvf'){S.lv.from=e.target.value;}
+  else if(f==='lvt'){S.lv.to=e.target.value;}
+  else if(f==='xbreuse'){
+    const j=cj(),o=jobById(e.target.value);
+    if(o){const x=j.xb;x.aud=o.xb.aud.slice();x.tones=o.xb.tones.slice();x.chan=o.xb.chan.slice();x.sizes=o.xb.sizes.slice();x.audNote=o.xb.audNote;x.toneNote=o.xb.toneNote;
+      note('Execution brief for '+j.id+' started from '+o.id);render();}}
+  else if(f==='me'){S.me=e.target.value;render();}
+  else if(f==='cty'){S.cn.type=e.target.value;refreshGate();}
+  else if(f==='vre'){S.pf.vreason=e.target.value;refreshGate();}
+  else if(f==='rvr'){S.rv.reason=e.target.value;refreshGate();}
+  else if(f==='spt'){S.spf.type=e.target.value;refreshGate();}
+  else if(f==='spl'){S.spf.line=e.target.value;}
+  else if(f==='fclient'){S.f.client=e.target.value;render();}
+  else if(f==='ore'){S.pf.ore=e.target.value;render();}
+  else if(f==='rre'){S.rf.reason=e.target.value;render();}
+});
+
+function seed(){
+  if(window.__NODEMO)return;
+  const L=ix=>ix.map(i=>({name:ROWS[i][1],cat:CATEGORIES[ROWS[i][0]],j:ROWS[i][2],s:ROWS[i][3]}));
+  const mk=(id,client,path,state,ix,extra)=>{
+    const lines=L(ix),t=totalsFor(lines,{on:false,pct:10});
+    const j=Object.assign({id,client,path,original:SAMPLE,brief:SAMPLE,lines,am:{on:false,pct:10},fee:0,amPct:10,total:t.total,version:1,at:'Demo',date:today(),sentAt:Date.now(),state,ret:null,po:null,sent:null,xb:mkXb(),demo:true},extra||{});
+    S.jobs.push(j);return j;};
+  const wd=n=>{let x=Date.now();let c=0;while(c<n*24){x-=3600000;const d=new Date(x).getDay();if(d!==0&&d!==6)c++;}return x;};
+  const dayIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d);};
+  const poOk=j=>{j.po={number:'PO-'+j.id.slice(-1)+j.id.slice(-1)+'0'+j.id.slice(-1),value:j.total,at:'Demo',override:null,variance:null};};
+  const fullXb=(j,n,extra)=>{j.xb=Object.assign(mkXb(),{aud:['Young professionals','Parents'],obj:['Awareness'],message:'Simple wins every day',tones:['Warm','Practical'],chan:['Social (Meta)','LinkedIn'],sizes:['Social (Meta): Feed 1080x1350','Social (Meta): Stories 1080x1920','LinkedIn: 1200x627','LinkedIn: 1080x1080'],direction:'Clean, bright, real people',needs:['Brand guidelines'],am:'Sam Ndlovu',contact:'Client marketing lead'},extra||{});j.xb.due={};j.lines.forEach((l,i)=>{j.xb.due[i]=dayIn(n);});};
+  const logAct=(j,person,total)=>{j.hours=j.hours||[];let left=Math.round(total*2)/2,d=new Date();d.setDate(d.getDate()-1);
+    while(left>0){while(!isWork(d))d.setDate(d.getDate()-1);const h=Math.min(8,left);j.hours.push({id:'s'+j.hours.length+person.slice(0,2)+j.id,person,date:iso(d),h});left-=h;d.setDate(d.getDate()-1);}};
+  const assign=(j,n)=>{j.alloc={};j.over={};j.lines.forEach((l,i)=>{const pool=poolOf(l.cat);const p=PEOPLE.find(x=>x.p.includes(pool));j.alloc[i]=[{person:p.n,label:'',hours:lineHrs(l),start:dayIn(0),due:j.xb.due[i]}];});j.orig={};j.lines.forEach((l,i)=>{j.orig[i]=allocs(j,i).map(a=>a.person);});};
+  mk('DEMO-1','Future Bank','estimate','accounts',[0,5],{sentAt:wd(3)});
+  mk('DEMO-2','XYZ Retail','estimate','accounts',[10,20]);
+  mk('DEMO-3','Bravado Comms','estimate','approvedEst',[30]);
+  mk('DEMO-14','Adcock Ingram Healthcare','estimate','sentEst',[35],{sent:{by:'Client Service',at:'Demo'}});
+  mk('DEMO-4','Sanlam Life Insurance','execute','po',[40,41]);
+  const j5=mk('DEMO-5','House of Brave','execute','xb',[50,60]);poOk(j5);
+  const j6=mk('DEMO-6','Fullstream Business Services','execute','xb',[70]);
+  j6.po={number:null,value:null,at:'Demo',override:{reason:'PO confirmed by email, no number yet',note:'',at:'Demo'},variance:null};
+  const j7=mk('DEMO-7','Adcock Ingram Healthcare','execute','ready',[80,90]);poOk(j7);fullXb(j7,40,{waiting:'Brand guidelines from the client'});
+  const j8=mk('DEMO-8','Bravado Comms','execute','assigned',[100,110]);poOk(j8);fullXb(j8,14);assign(j8);
+  j8.spo=[{id:'IPO-8-1',supplier:'Thandi Mokoena',type:'Freelancer',desc:'Illustration for two key visuals',amount:6000,line:'',at:'Demo',status:'Approved'},{id:'IPO-8-2',supplier:'PrintWorks',type:'Supplier',desc:'Proof prints',amount:2500,line:'',at:'Demo',status:'Requested'}];
+  const j9=mk('DEMO-9','Future Bank','execute','ready',[120,130,140,150]);poOk(j9);fullXb(j9,2);
+  const j10=mk('DEMO-10','XYZ Retail','execute','review',[160,170]);poOk(j10);fullXb(j10,5);assign(j10);j10.round=3;
+  allocs(j10,0).concat(allocs(j10,1)).forEach(a=>logAct(j10,a.person,num(a.hours)*1.1));
+  const j11=mk('DEMO-11','Sanlam Life Insurance','execute','delivered',[180,185]);poOk(j11);fullXb(j11,-3);assign(j11);j11.round=1;j11.deliveredAt='Demo';[0,1].forEach(i=>allocs(j11,i).forEach(a=>logAct(j11,a.person,num(a.hours)*0.9)));
+  const j12=mk('DEMO-12','House of Brave','execute','assigned',[190]);poOk(j12);fullXb(j12,10);assign(j12);
+  j12.concern={type:'Need more information',note:'No logo files yet',by:allocs(j12,0)[0].person,at:'Demo',resolved:false};
+  const j13=mk('DEMO-13','Fullstream Business Services','execute','xb',[200,210]);
+  j13.po={number:'PO-1313',value:Math.round(j13.total*0.8),at:'Demo',override:null,variance:{pct:20,dir:'below',escalated:true,reason:'Client approved a lower budget',note:'Scope to be trimmed'}};
+  {const m=mondayOf(new Date());m.setDate(m.getDate()+7);const a=iso(m);m.setDate(m.getDate()+2);S.leave.push({id:'L-demo',person:PEOPLE[1].n,from:a,to:iso(m),reason:'Annual leave'});}
+  note('Demo jobs loaded: one at each stage, DEMO-1 already overdue');S.screen='overview';
+}
+seed();
+render(true);
+})();
+
+</script>
+</body>
+</html>
